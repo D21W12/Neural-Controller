@@ -8,7 +8,7 @@ class ContextLLM:
 
     def generate(self, new_text):
         self.context += new_text
-        generated = self.llm.generate([new_text])[0]
+        generated = self.llm.generate([self.context])[0]
         self.context += generated
         return generated, self.context
 
