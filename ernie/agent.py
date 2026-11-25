@@ -16,6 +16,7 @@ class DeepResearchAgent:
         self.llm = ...
         self.retriever = ...
 
+    # TODO: Add the controller and critical rethinker into the loop, save the action of the controller at each step.
     def generate(self, question, B):
         y = f"{self.TEMPLATE} {question}."
         b = 0
