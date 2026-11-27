@@ -1,7 +1,7 @@
 import vllm
 import torch
 
-from .controller import NeuralController
+from .controller import NeuralController, SamplingParams
 
 
 class DeepResearchAgent:
@@ -74,11 +74,7 @@ class DeepResearchAgent:
         b = 0
         controller_actions = []
         while b < B:
-            y_b = ""
-            while True:
-                y_t = self.llm.generate(self.TEMPLATE + y + y_b)
-                y_b += y_t
-                if y_t in ["</search>", "</answer>", "<eos>"]: break
+            y_b = self.llm_generate(self.TEMPLATE, y)
             y += y_b
             if "<search>" in y_b and "</search>" in y_b:
                 self.retrieve(y, y_b)
@@ -100,15 +96,14 @@ class DeepResearchAgent:
 
             # Controller says "INTERVENE"
             if control_signal == 1:
-                rethink_output = self.llm.generate(self.CRITICAL_RETHINKER + f"\nQuestion: {question}.\nLast N turns: {y}.\n")
+                rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, f"\nQuestion: {question}.\nLast N turns: {y}.\n")
                 y += rethink_output
                 self.retrieve(y, rethink_output)
 
             # Controller says "STOP"
             if control_signal == 2:
                 # Prompt model to produce answers
-                y += self.STOP
-                y += self.llm.generate(self.TEMPLATE + y)
+                y += self.llm_generate(self.STOP, y)
                 return y
 
     def retrieve(self, y, y_b):
@@ -120,3 +115,11 @@ class DeepResearchAgent:
         d = ...  # TODO: Retrieve results and process them.
         y += f"<information>{d}</information>"
         return y
+
+    def llm_generate(self, system_prompt, x):
+        while True:
+            y_t = self.llm.generate(system_prompt + x, sampling_params=SamplingParams(max_tokens=1))[0].outputs[0].text
+            x += y_t
+            if y_t in ["</search>", "</answer>", "<eos>"]:
+                break
+        return x
