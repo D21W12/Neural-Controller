@@ -15,30 +15,73 @@ class DeepResearchAgent:
                 "and </answer> without detailed illustrations. For example, <answer> "
                 "xxx </answer>. Question: ")
 
+    CRITICAL_RETHINKER = ("You are a critical rethinking agent for an iterative deep research agent. "
+                          "The research agent answers complex questions by repeatedly generating "
+                          "sub-queries, retrieving documents, and reasoning over the results. A "
+                          "controller monitors this process, and determines based on the current "
+                          "search trajectory if the trajectory has stagnated -- retrieving the "
+                          "same documents and repeating similar queries -- the controller triggers "
+                          "you to redirect the search."
+                          "\n"
+                          "Your task is to:"
+                          "1. Critically assess why the current search trajectory is stuck."
+                          "2. Generate a creative, fundamentally different search query to break out of the loop."
+                          "\n"
+                          "== Inputs =="
+                          "- Original question: The user's top-level research question. Your new query "
+                          "must remain relevant to this question. "
+                          "- Last N turns: The most recent search iterations, each containing:"
+                          "  <think>xxx</think> blocks, the agent's reasoning about what to search next. "
+                          "  <search></search> blocks, the sub-query the agent issued to the retriever. "
+                          "\n"
+                          "== Outputs =="
+                          "1. Inside a <rethink> reasoning </rethink> block: "
+                          "- Explain why the search trajectory is stuck. "
+                          "- Identify which query patterns are being repeated and why they fail to "
+                          "retrieve new relevant documents. "
+                          "- Suggest a fundamentally different angle or perspective to explore. "
+                          "\n"
+                          "2. Inside a <search> query </search> block:"
+                          "- A creative, fundamentally different search query to redirect the trajectory. "
+                          "- Must target an unexplored aspect of the original question and use substantially "
+                          "different terminology. "
+                          "- Must be concise, keyword-based, and specific."
+                          "\n"
+                          "Example response: "
+                          "<rethink> Your reasoning here </rethink> "
+                          "<query> Your new search query here </query> ")
+
+    STOP = ("You have now reached the maximum context length you can handle. "
+            "You should stop making tool calls and, based on all the information "
+            "above, think again and provide what you consider the most likely answer. "
+            "If the evidence is insufficient to answer, respond with 'no candidate'. "
+            "\n"
+            "Based on the evidence gathered so far, provide a concise answer. "
+            "IMPORTANT: The <answer> tag must contain ONLY the short "
+            "factual answer,no explanations, no reasoning, no bullet points. Put all "
+            "reasoning inside <think>. "
+            "<think> your reasoning over the collected evidence </think>\n"
+            "<answer> your short answer </answer>"
+            )
+
     def __init__(self, model: str, device: str, **kwargs):
         self.controller = NeuralController().to(device)
         self.llm = vllm.LLM(model=model, **kwargs)
         self.retriever = ...
 
-    # TODO: Add the controller and critical rethinker into the loop, save the action of the controller at each step.
     def generate(self, question, B):
-        y = f"{self.TEMPLATE} {question}."
+        y = f"{question}."
         b = 0
+        controller_actions = []
         while b < B:
             y_b = ""
             while True:
-                y_t = self.llm.generate(y + y_b)
+                y_t = self.llm.generate(self.TEMPLATE + y + y_b)
                 y_b += y_t
                 if y_t in ["</search>", "</answer>", "<eos>"]: break
             y += y_b
             if "<search>" in y_b and "</search>" in y_b:
-                # Extract query
-                start, end =y_b.rfind("<search>"), y_b.rfind()
-                q = y_b[start + len("<search>"):end + len("</search>")]
-
-                # Retrieve relevant documents
-                d = ...  # TODO: Retrieve results and process them.
-                y += f"<information>{d}</information>"
+                self.retrieve(y, y_b)
             elif "<answer>" in y_b and "</answer>" in y_b:
                 return y
             else:
@@ -50,17 +93,30 @@ class DeepResearchAgent:
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
             control_signal = torch.argmax(self.controller([y_b])[0])
 
+            controller_actions.append(control_signal)
             # Controller says "CONTINUE"
             if control_signal == 0:
                 continue
 
             # Controller says "INTERVENE"
-            # TODO: Determine specifics
             if control_signal == 1:
-                pass
+                rethink_output = self.llm.generate(self.CRITICAL_RETHINKER + f"\nQuestion: {question}.\nLast N turns: {y}.\n")
+                y += rethink_output
+                y += self.retrieve(y, rethink_output)
 
             # Controller says "STOP"
-            # TODO: Determine specifics
             if control_signal == 2:
                 # Prompt model to produce answers
-                pass
+                y += self.STOP
+                y += self.llm.generate(self.TEMPLATE + y)
+                return y
+
+    def retrieve(self, y, y_b):
+        # Extract query
+        start, end = y_b.rfind("<search>"), y_b.rfind()
+        q = y_b[start + len("<search>"):end + len("</search>")]
+
+        # Retrieve relevant documents
+        d = ...  # TODO: Retrieve results and process them.
+        y += f"<information>{d}</information>"
+        return y
