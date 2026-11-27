@@ -15,18 +15,20 @@ from ernie.trainer import Trainer
 def train():
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('-c', "--controller", type=str)
-    parser.add_argument('-o', "--optimizer", type=str)
-    parser.add_argument('-l', "--lr", type=float)
-    parser.add_argument('-d', "--discount", type=float)
-    parser.add_argument('-e', "--epochs", type=int)
-    parser.add_argument('-b', "--batch_size", type=int, default=1)
+    parser.add_argument("--device", type=str)
+    parser.add_argument("--controller", type=str)
+    parser.add_argument("--optimizer", type=str)
+    parser.add_argument("--lr", type=float)
+    parser.add_argument("--discount", type=float)
+    parser.add_argument("--epochs", type=int)
+    parser.add_argument("--batch_size", type=int, default=1)
     parser.add_argument('-n', type=int, default=None)
 
     args = parser.parse_args()
 
     agent = DeepResearchAgent()
     controller = NeuralController()
+    controller.to(args.device)
 
     # Load existing checkpoint if  available
     if os.path.isfile(args.controller):
