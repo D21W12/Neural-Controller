@@ -1,7 +1,7 @@
 import vllm
 import torch
 
-from .controller import NeuralController, SamplingParams
+from .controller import NeuralController
 from .retriever import Qwen3DenseRetriever, RetrieverConfig
 
 
@@ -71,17 +71,27 @@ class DeepResearchAgent:
         self.k = k
         self.retriever = Qwen3DenseRetriever(retriever_config)
 
-    def generate(self, question, B):
+    def generate(self, question, B) -> tuple[str, list[int], list[str]]:
+        """
+        Generates an answer to a question using SearchR1 while monitoring if the agent stagnates.
+
+        :param question: Question the agent needs to answer
+        :param B: Maximum number of turns the agent can take
+        :return: A tuple of (Context, list[controller actions], list[intermediate turns])
+        """
         y = f"{question}."
         b = 0
         controller_actions = []
+        deep_research_turns = []
         while b < B:
             y_b = self.llm_generate(self.TEMPLATE, y)
             y += y_b
+
+            # Verify if generation actually ends in
             if "<search>" in y_b and "</search>" in y_b:
-                self.retrieve(y, y_b)
+                y = self.retrieve(y, y_b)
             elif "<answer>" in y_b and "</answer>" in y_b:
-                return y
+                return y, controller_actions, deep_research_turns
             else:
                 y += "My action is not correct. Let me rethink."
             b += 1
@@ -89,9 +99,10 @@ class DeepResearchAgent:
             # Controller stuff
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
-            control_signal = torch.argmax(self.controller([y_b])[0])
+            control_signal = int(torch.argmax(self.controller([y_b])[0]))
 
             controller_actions.append(control_signal)
+            deep_research_turns.append(y)
             # Controller says "CONTINUE"
             if control_signal == 0:
                 continue
@@ -100,13 +111,18 @@ class DeepResearchAgent:
             if control_signal == 1:
                 rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, f"\nQuestion: {question}.\nLast N turns: {y}.\n")
                 y += rethink_output
-                self.retrieve(y, rethink_output)
+
+                y = self.retrieve(y, rethink_output)
 
             # Controller says "STOP"
             if control_signal == 2:
                 # Prompt model to produce answers
                 y += self.llm_generate(self.STOP, y)
-                return y
+                return y, controller_actions, deep_research_turns
+
+        # Out of turns
+        y += self.llm_generate(self.STOP, y)
+        return y, controller_actions, deep_research_turns
 
     def retrieve(self, y, y_b):
         # Extract query
@@ -121,7 +137,7 @@ class DeepResearchAgent:
 
     def llm_generate(self, system_prompt, x):
         while True:
-            y_t = self.llm.generate(system_prompt + x, sampling_params=SamplingParams(max_tokens=1))[0].outputs[0].text
+            y_t = self.llm.generate(system_prompt + x, sampling_params=vllm.SamplingParams(max_tokens=1))[0].outputs[0].text
             x += y_t
             if y_t in ["</search>", "</answer>", "<eos>"]:
                 break
