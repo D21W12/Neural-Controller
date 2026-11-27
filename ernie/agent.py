@@ -2,6 +2,7 @@ import vllm
 import torch
 
 from .controller import NeuralController, SamplingParams
+from .retriever import Qwen3DenseRetriever, RetrieverConfig
 
 
 class DeepResearchAgent:
@@ -64,10 +65,11 @@ class DeepResearchAgent:
             "<answer> your short answer </answer>"
             )
 
-    def __init__(self, model: str, device: str, **kwargs):
+    def __init__(self, model: str, device: str, k: int, retriever_config: RetrieverConfig, **kwargs):
         self.controller = NeuralController().to(device)
         self.llm = vllm.LLM(model=model, **kwargs)
-        self.retriever = ...
+        self.k = k
+        self.retriever = Qwen3DenseRetriever(retriever_config)
 
     def generate(self, question, B):
         y = f"{question}."
@@ -112,8 +114,9 @@ class DeepResearchAgent:
         q = y_b[start + len("<search>"):end + len("</search>")]
 
         # Retrieve relevant documents
-        d = ...  # TODO: Retrieve results and process them.
-        y += f"<information>{d}</information>"
+        docs = self.retriever.retrieve(q, k=self.k)
+        for doc in docs:
+            y += f"<information>{doc["contents"]}</information>"
         return y
 
     def llm_generate(self, system_prompt, x):
