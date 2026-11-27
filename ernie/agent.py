@@ -71,13 +71,13 @@ class DeepResearchAgent:
         self.k = k
         self.retriever = Qwen3DenseRetriever(retriever_config)
 
-    def generate(self, question, B) -> tuple[str, list[int], list[str]]:
+    def generate(self, question, B) -> tuple[str, torch.Tensor, list[str]]:
         """
         Generates an answer to a question using SearchR1 while monitoring if the agent stagnates.
 
         :param question: Question the agent needs to answer
         :param B: Maximum number of turns the agent can take
-        :return: A tuple of (Context, list[controller actions], list[intermediate turns])
+        :return: A tuple of (Context, tensor of controller outputs of shape (N, 3), list[intermediate turns])
         """
         y = f"{question}."
         b = 0
@@ -99,9 +99,10 @@ class DeepResearchAgent:
             # Controller stuff
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
-            control_signal = int(torch.argmax(self.controller([y_b])[0]))
+            controller_output = self.controller([y_b])[0]
+            control_signal = int(torch.argmax(controller_output))
 
-            controller_actions.append(control_signal)
+            controller_actions.append(controller_output)
             deep_research_turns.append(y)
             # Controller says "CONTINUE"
             if control_signal == 0:
@@ -122,7 +123,7 @@ class DeepResearchAgent:
 
         # Out of turns
         y += self.llm_generate(self.STOP, y)
-        return y, controller_actions, deep_research_turns
+        return y, torch.stack(controller_actions), deep_research_turns
 
     def retrieve(self, y, y_b):
         # Extract query
