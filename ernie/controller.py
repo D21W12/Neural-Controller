@@ -10,18 +10,22 @@ class NeuralController(nn.Module):
         super().__init__()
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
         self.bert = BertModel.from_pretrained("bert-base-uncased")
-        self.mlp = nn.Linear(self.bert.config.hidden_size, len(self.ACTIONS.keys()))
+
+        self.head = nn.Sequential(
+            nn.Linear(self.bert.config.hidden_size, len(self.ACTIONS.keys())),
+            nn.Softmax()
+        )
         self.device = "cpu"
 
     def forward(self, x: list[str]):
         tokenizer_output = self.tokenizer(x, padding=True, return_tensors="pt").to(self.device)
         output = self.bert(**tokenizer_output)
-        return self.mlp(output.last_hidden_state[:, 0, :])
+        return self.head(output.last_hidden_state[:, 0, :])
 
     def to(self, device):
         self.device = device
         self.bert.to(device)
-        self.mlp.to(device)
+        self.head.to(device)
         return self
 
 

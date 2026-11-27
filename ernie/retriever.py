@@ -114,6 +114,11 @@ class Qwen3DenseRetriever:
             results += [self._fetch(i.tolist(), s.tolist()) for i, s in zip(idxs, scores)]
         return results
 
+    def retrieve(self, query: str, k: int):
+        emb = self.encoder.encode(query)
+        scores, indices = self.index.search(emb, k=k)
+        return [self._fetch(i.tolist(), s.tolist()) for i, s in zip(indices, scores)]
+
 
 if __name__ == "__main__":
     retriever = Qwen3DenseRetriever(RetrieverConfig(index_path="...", corpus_path="..."))
