@@ -102,7 +102,7 @@ class DeepResearchAgent:
             if control_signal == 1:
                 rethink_output = self.llm.generate(self.CRITICAL_RETHINKER + f"\nQuestion: {question}.\nLast N turns: {y}.\n")
                 y += rethink_output
-                y += self.retrieve(y, rethink_output)
+                self.retrieve(y, rethink_output)
 
             # Controller says "STOP"
             if control_signal == 2:
