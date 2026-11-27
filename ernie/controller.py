@@ -1,3 +1,4 @@
+import torch
 import torch.nn as nn
 
 from transformers import AutoTokenizer, BertModel
@@ -27,6 +28,9 @@ class NeuralController(nn.Module):
         self.bert.to(device)
         self.head.to(device)
         return self
+
+    def load(self, path):
+        self.load_state_dict(torch.load(path, map_location=self.device))
 
 
 if __name__ == "__main__":
