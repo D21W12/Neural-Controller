@@ -141,8 +141,8 @@ class DeepResearchAgent:
 
     def retrieve(self, y, y_b):
         # Extract query
-        start, end = y_b.rfind("<search>"), y_b.rfind()
-        q = y_b[start + len("<search>"):end + len("</search>")]
+        start, end = y_b.rfind("<search>"), y_b.rfind("</search>")
+        q = y_b[start + len("<search>"):end]
 
         # Retrieve relevant documents
         docs = self.retriever.retrieve(q, k=self.k)
