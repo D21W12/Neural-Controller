@@ -65,13 +65,24 @@ class DeepResearchAgent:
             "<answer> your short answer </answer>"
             )
 
-    def __init__(self, model: str, device: str, k: int, retriever_config: RetrieverConfig, **kwargs):
-        self.controller = NeuralController().to(device)
+    def __init__(
+            self,
+            controller: NeuralController,
+            model: str,
+            k: int,
+            retriever_config: RetrieverConfig,
+            B: int = 4,
+            train: bool = False,
+            **kwargs,
+    ):
+        self.controller = controller
         self.llm = vllm.LLM(model=model, **kwargs)
         self.k = k
+        self.B = B
+        self.train = train
         self.retriever = Qwen3DenseRetriever(retriever_config)
 
-    def generate(self, question, B) -> tuple[str, torch.Tensor, list[str]]:
+    def generate(self, question) -> tuple[str, torch.Tensor, list[str]]:
         """
         Generates an answer to a question using SearchR1 while monitoring if the agent stagnates.
 
@@ -81,9 +92,9 @@ class DeepResearchAgent:
         """
         y = f"{question}."
         b = 0
+        controller_actions_prob = []
         controller_actions = []
-        deep_research_turns = []
-        while b < B:
+        while b < self.B:
             y_b = self.llm_generate(self.TEMPLATE, y)
             y += y_b
 
@@ -91,7 +102,7 @@ class DeepResearchAgent:
             if "<search>" in y_b and "</search>" in y_b:
                 y = self.retrieve(y, y_b)
             elif "<answer>" in y_b and "</answer>" in y_b:
-                return y, controller_actions, deep_research_turns
+                return y, torch.stack(controller_actions_prob), controller_actions
             else:
                 y += "My action is not correct. Let me rethink."
             b += 1
@@ -100,10 +111,13 @@ class DeepResearchAgent:
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
             controller_output = self.controller([y_b])[0]
-            control_signal = int(torch.argmax(controller_output))
+            if self.train:
+                control_signal = torch.multinomial(controller_output, 1)[0]
+            else:
+                control_signal = int(torch.argmax(controller_output))
 
-            controller_actions.append(controller_output)
-            deep_research_turns.append(y)
+            controller_actions_prob.append(controller_output)
+            controller_actions.append(control_signal)
             # Controller says "CONTINUE"
             if control_signal == 0:
                 continue
@@ -119,11 +133,11 @@ class DeepResearchAgent:
             if control_signal == 2:
                 # Prompt model to produce answers
                 y += self.llm_generate(self.STOP, y)
-                return y, controller_actions, deep_research_turns
+                return y, torch.stack(controller_actions_prob), controller_actions
 
         # Out of turns
         y += self.llm_generate(self.STOP, y)
-        return y, torch.stack(controller_actions), deep_research_turns
+        return y, torch.stack(controller_actions_prob), controller_actions
 
     def retrieve(self, y, y_b):
         # Extract query

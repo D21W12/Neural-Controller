@@ -9,6 +9,7 @@ from torch.utils.data import DataLoader
 from ernie.agent import DeepResearchAgent
 from ernie.controller import NeuralController
 from ernie.dataset import HotpotQADataset
+from ernie.retriever import RetrieverConfig
 from ernie.trainer import Trainer
 
 
@@ -23,12 +24,30 @@ def train():
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--batch_size", type=int, default=1)
     parser.add_argument('-n', type=int, default=None)
+    parser.add_argument('--max_steps', type=int, default=None)
+    parser.add_argument('-k', type=int, default=5)
+    parser.add_argument('--action_budget', type=int, default=4)
+    parser.add_argument('--tensor_parallel_size', type=int, default=1)
+    parser.add_argument("--index_path", type=str)
+    parser.add_argument("--corpus_path", type=str)
+    parser.add_argument("--model", type=str)
 
     args = parser.parse_args()
 
-    agent = DeepResearchAgent()
+    retriever_config = RetrieverConfig(args.index, args.corpus_path)
+
     controller = NeuralController()
     controller.to(args.device)
+
+    agent = DeepResearchAgent(
+        controller=controller,
+        model=args.model,
+        k=args.k,
+        B=args.action_budget,
+        retriever_config=retriever_config,
+        tensor_parallel_size=args.tensor_parallel_size,
+        train=True
+    )
 
     # Load existing checkpoint if  available
     if os.path.isfile(args.controller):

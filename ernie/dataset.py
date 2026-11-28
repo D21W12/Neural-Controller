@@ -1,4 +1,4 @@
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, DataLoader
 from datasets import load_dataset
 
 class HotpotQADataset(Dataset):
@@ -23,4 +23,8 @@ class HotpotQADataset(Dataset):
 
 if __name__ == "__main__":
     data = HotpotQADataset()
-    print(data[0])
+    loader = DataLoader(data, batch_size=16)
+    for batch in loader:
+        for query, answer in zip(*batch):
+            print(query, answer)
+        break

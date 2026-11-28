@@ -1,5 +1,6 @@
 import argparse
 
+from .controller import NeuralController
 from .retriever import RetrieverConfig
 from .agent import DeepResearchAgent
 
@@ -14,16 +15,21 @@ def run():
     parser.add_argument("--controller", type=str, default="ernie")
     parser.add_argument('--max_steps', type=int, default=None)
     parser.add_argument('-k', type=int, default=5)
+    parser.add_argument('--action_budget', type=int, default=4)
     parser.add_argument('--tensor_parallel_size', type=int, default=1)
 
     args = parser.parse_args()
 
     retriever_config = RetrieverConfig(args.index, args.corpus_path)
 
+    controller = NeuralController()
+    controller.to(args.device)
+
     agent = DeepResearchAgent(
+        controller=controller,
         model=args.model,
-        device=args.device,
         k=args.k,
+        B=args.action_budget,
         retriever_config=retriever_config,
         tensor_parallel_size=args.tensor_parallel_size,
     )
