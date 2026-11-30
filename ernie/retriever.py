@@ -120,6 +120,12 @@ class Qwen3DenseRetriever:
         return [self._fetch(i.tolist(), s.tolist()) for i, s in zip(indices, scores)]
 
 
+class DummyRetriever:
+
+    def retrieve(self, query: str, k: int):
+        return [{"contents": "Blank"} for _ in range(k)]
+
+
 if __name__ == "__main__":
     retriever = Qwen3DenseRetriever(RetrieverConfig(index_path="...", corpus_path="..."))
     for doc in retriever.search("...", num=3):
