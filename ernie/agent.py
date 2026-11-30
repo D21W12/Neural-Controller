@@ -2,7 +2,7 @@ import vllm
 import torch
 
 from .controller import NeuralController
-from ernie.legacy.retriever import Qwen3DenseRetriever, RetrieverConfig
+from .retriever import Qwen3DenseRetriever, RetrieverConfig, DummyRetriever
 
 
 class DeepResearchAgent:
@@ -80,7 +80,7 @@ class DeepResearchAgent:
         self.k = k
         self.B = B
         self.train = train
-        self.retriever = Qwen3DenseRetriever(retriever_config)
+        self.retriever = DummyRetriever()  # Qwen3DenseRetriever(retriever_config)
 
     def generate(self, question) -> tuple[str, torch.Tensor, list[str]]:
         """
