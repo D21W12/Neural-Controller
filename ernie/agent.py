@@ -2,7 +2,7 @@ import vllm
 import torch
 
 from .controller import NeuralController
-from .retriever import Qwen3DenseRetriever, RetrieverConfig
+from ernie.legacy.retriever import Qwen3DenseRetriever, RetrieverConfig
 
 
 class DeepResearchAgent:

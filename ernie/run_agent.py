@@ -1,7 +1,7 @@
 import argparse
 
 from .controller import NeuralController
-from .retriever import RetrieverConfig
+from ernie.legacy.retriever import RetrieverConfig
 from .agent import DeepResearchAgent
 
 
