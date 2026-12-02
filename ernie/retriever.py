@@ -340,3 +340,10 @@ class DenseRetriever(BaseRetriever):
             return results, scores
         else:
             return results
+
+
+class DummyRetriever:
+
+    def retrieve(self, query: str, k: int):
+        return [{"contents": "Blank"} for _ in range(k)]
+
