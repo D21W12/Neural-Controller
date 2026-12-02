@@ -68,7 +68,7 @@ class DeepResearchAgent:
     def __init__(
             self,
             controller: NeuralController,
-            model: str,
+            model: vllm.LLM,
             k: int,
             retriever_config: RetrieverConfig,
             B: int = 4,
@@ -76,7 +76,7 @@ class DeepResearchAgent:
             **kwargs,
     ):
         self.controller = controller
-        self.llm = vllm.LLM(model=model, **kwargs)
+        self.llm = model
         self.k = k
         self.B = B
         self.train = train
@@ -99,9 +99,10 @@ class DeepResearchAgent:
             y += y_b
 
             # Verify if generation actually ends in
-            if "<search>" in y_b and "</search>" in y_b:
+            print("Verifying")
+            if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self.retrieve(y, y_b)
-            elif "<answer>" in y_b and "</answer>" in y_b:
+            elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
                 return y, torch.stack(controller_actions_prob), controller_actions
             else:
                 y += "My action is not correct. Let me rethink."
@@ -151,9 +152,11 @@ class DeepResearchAgent:
         return y
 
     def llm_generate(self, system_prompt, x):
+        y_b = " "
         while True:
-            y_t = self.llm.generate(system_prompt + x, sampling_params=vllm.SamplingParams(max_tokens=1))[0].outputs[0].text
-            x += y_t
-            if y_t in ["</search>", "</answer>", "<eos>"]:
+            y_t = self.llm.generate(system_prompt + x + y_b, sampling_params=vllm.SamplingParams(max_tokens=1))[0].outputs[0].text
+            y_b += y_t
+            if y_b.find("</search>") != -1 or y_b.find("</answer>") != -1:
                 break
+            print(y_b)
         return x
