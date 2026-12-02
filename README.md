@@ -6,6 +6,7 @@
 This project built on research by Heydar et al. (2026), by replacing the controller with a task-specific BERT-based controller,
 trained using the REINFORCE algorithm. This repository implements the Search-R1 algorithm using vLLM for efficient inference.
 
-## Installation
+## Installation (CUDA support)
 
-`uv sync`
+1. `uv sync`
+2. `uv pip install vllm --torch-backend auto`
