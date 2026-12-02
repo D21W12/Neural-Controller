@@ -19,7 +19,12 @@ class NeuralController(nn.Module):
         self.device = "cpu"
 
     def forward(self, x: list[str]):
-        tokenizer_output = self.tokenizer(x, padding=True, return_tensors="pt").to(self.device)
+        tokenizer_output = self.tokenizer(
+            x,
+            padding=True,
+            return_tensors="pt",
+            truncation=True,
+        ).to(self.device)
         output = self.bert(**tokenizer_output)
         return self.head(output.last_hidden_state[:, 0, :])
 

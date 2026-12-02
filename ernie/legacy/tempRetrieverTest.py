@@ -11,7 +11,7 @@ import tempfile
 
 import faiss
 
-from retriever import MODEL_PATH, Qwen3DenseRetriever, RetrieverConfig
+from ernie.legacy.retriever import MODEL_PATH, Qwen3DenseRetriever, RetrieverConfig
 
 DOCS = [
     {"id": "0", "contents": "Paris is the capital and most populous city of France."},
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Build a placeholder retriever pieces by hand: encode docs, write a Flat inner-product index.
     # (The retriever itself needs an index at construction, so build the encoder first.)
-    from retriever import Qwen3Encoder, get_device
+    from ernie.legacy.retriever import Qwen3Encoder, get_device
 
     enc = Qwen3Encoder(model_path, get_device(), max_length=512, use_fp16=True, task="")
     doc_emb = enc.encode([d["contents"] for d in DOCS], is_query=False)

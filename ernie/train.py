@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader
 from ernie.agent import DeepResearchAgent
 from ernie.controller import NeuralController
 from ernie.dataset import HotpotQADataset
-from ernie.retriever import RetrieverConfig
+from ernie.legacy.retriever import RetrieverConfig
 from ernie.trainer import Trainer
 
 
