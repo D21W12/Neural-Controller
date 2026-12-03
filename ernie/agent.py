@@ -142,11 +142,11 @@ class DeepResearchAgent:
             if control_signal == 2:
                 print("Stopping")
                 # Prompt model to produce answers
-                y += self.llm_generate(self.STOP, question, y)
+                y += self.llm_generate(self.TEMPLATE, question, y + self. STOP)
                 return y, torch.stack(controller_actions_prob), controller_actions
 
         # Out of turns
-        y += self.llm_generate(self.STOP, question, y)
+        y += self.llm_generate(self.TEMPLATE, question, y + self. STOP)
         return y, torch.stack(controller_actions_prob), controller_actions
 
     def retrieve(self, y, y_b):
