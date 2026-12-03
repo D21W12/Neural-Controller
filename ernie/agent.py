@@ -125,7 +125,7 @@ class DeepResearchAgent:
 
             controller_actions_prob.append(controller_output)
             controller_actions.append(control_signal)
-            control_signal = 2
+
             print("Controller action: ", control_signal)
             # Controller says "CONTINUE"
             if control_signal == 0:
@@ -176,16 +176,16 @@ class DeepResearchAgent:
     def stop(self, question, y):
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
         prompt = self.build_prompt(self.STOP, user, prefix="<think>")
-        out = self.llm_generate(prompt, stop=("</answer>",))
-        return "<think>" + out.text
+        out = self.llm_generate(prompt, stop=["</answer>"])
+        return "<think>" + out
 
     def reevaluate(self, question, y):
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
         prompt = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
-        out = self.llm_generate(prompt, stop=("</search>",))
-        return "<rethink>" + out.text
+        out = self.llm_generate(prompt, stop=["</search>"])
+        return "<rethink>" + out
 
-    def llm_generate(self, prompt, stop=("</search>", "</answer>", "<information>")):
+    def llm_generate(self, prompt, stop=["</search>", "</answer>", "<information>"]):
         params = vllm.SamplingParams(
             max_tokens=512,
             stop=stop,
