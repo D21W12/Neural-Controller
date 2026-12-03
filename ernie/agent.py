@@ -9,8 +9,8 @@ class DeepResearchAgent:
     TEMPLATE = ("Answer the given question. You must conduct reasoning inside "
                 "<think> and </think> first every time you get new information. "
                 "After reasoning, if you find you lack some knowledge, you can call "
-                "a search engine by <search> query </search>, and it will return the "
-                "top searched results between <information> and </information>. You "
+                "a search engine by <search> query </search>, you must then wait and it will return "
+                "the top searched results between <information> and </information>. You "
                 "can search as many times as you want. If you find no further external "
                 "knowledge needed, you can directly provide the answer inside <answer> "
                 "and </answer> without detailed illustrations. For example, <answer> "
@@ -174,10 +174,19 @@ class DeepResearchAgent:
     def llm_generate(self, system_prompt, question, x):
         params = vllm.SamplingParams(
             max_tokens=1024,
-            stop=["</search>", "</answer>"],
+            stop=["</search>", "</answer>", "<information>"],
             include_stop_str_in_output=True,
         )
         prompt = self.build_prompt(system_prompt, question, x)
         print("Generating...")
-        out = self.llm.generate([prompt], params, use_tqdm=False)[0].outputs[0].text
-        return out
+        out = self.llm.generate([prompt], params, use_tqdm=False)[0].outputs[0]
+        text = out.text
+
+        if out.stop_reason == "<information>":
+            # Strip the tag, then force a search query if none was written yet
+            text = text[: -len("<information>")]
+            if "<search>" not in text:
+                prompt2 = prompt + text + "\n<search>"
+                out2 = self.llm.generate([prompt2], params, use_tqdm=False)[0].outputs[0]
+                text = text + "\n<search>" + out2.text
+        return text
