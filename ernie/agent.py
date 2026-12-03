@@ -2,7 +2,7 @@ import vllm
 import torch
 
 from .controller import NeuralController
-from .retriever import Qwen3DenseRetriever, RetrieverConfig, DummyRetriever
+from .retriever import DummyRetriever
 
 
 class DeepResearchAgent:
@@ -50,7 +50,9 @@ class DeepResearchAgent:
                           "\n"
                           "Example response: "
                           "<rethink> Your reasoning here </rethink> "
-                          "<query> Your new search query here </query> ")
+                          "<query> Your new search query here </query> "
+                          "Please do not provide your reasoing in <think> </think> blocks."
+                          )
 
     STOP = ("You have now reached the maximum context length you can handle. "
             "You should stop making tool calls and, based on all the information "
@@ -70,7 +72,6 @@ class DeepResearchAgent:
             controller: NeuralController,
             model: vllm.LLM,
             k: int,
-            retriever_config: RetrieverConfig,
             B: int = 4,
             train: bool = False,
             **kwargs,
@@ -97,15 +98,18 @@ class DeepResearchAgent:
         while b < self.B:
             y_b = self.llm_generate(self.TEMPLATE, y)
             y += y_b
-
+            print(y)
+            print(y_b.find("<answer>"), y_b.find("</answer>"))
+            print("Iteration: ", b)
             # Verify if generation actually ends in
-            print("Verifying")
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self.retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
                 return y, torch.stack(controller_actions_prob), controller_actions
             else:
+                print("Answer not correct")
                 y += "My action is not correct. Let me rethink."
+                continue
             b += 1
 
             # Controller stuff
@@ -119,19 +123,24 @@ class DeepResearchAgent:
 
             controller_actions_prob.append(controller_output)
             controller_actions.append(control_signal)
+            control_signal = 2
+            print("Controller action: ", control_signal)
             # Controller says "CONTINUE"
             if control_signal == 0:
+                print("Continuing")
                 continue
 
             # Controller says "INTERVENE"
             if control_signal == 1:
+                print("Intervening")
                 rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, f"\nQuestion: {question}.\nLast N turns: {y}.\n")
                 y += rethink_output
-
+                print("Rethink output: ", rethink_output)
                 y = self.retrieve(y, rethink_output)
 
             # Controller says "STOP"
             if control_signal == 2:
+                print("Stopping")
                 # Prompt model to produce answers
                 y += self.llm_generate(self.STOP, y)
                 return y, torch.stack(controller_actions_prob), controller_actions
@@ -141,6 +150,7 @@ class DeepResearchAgent:
         return y, torch.stack(controller_actions_prob), controller_actions
 
     def retrieve(self, y, y_b):
+        print("Retrieving...")
         # Extract query
         start, end = y_b.rfind("<search>"), y_b.rfind("</search>")
         q = y_b[start + len("<search>"):end]
@@ -153,10 +163,10 @@ class DeepResearchAgent:
 
     def llm_generate(self, system_prompt, x):
         y_b = " "
+        print("Generating...")
         while True:
-            y_t = self.llm.generate(system_prompt + x + y_b, sampling_params=vllm.SamplingParams(max_tokens=1))[0].outputs[0].text
+            y_t = self.llm.generate(system_prompt + x + y_b, sampling_params=vllm.SamplingParams(max_tokens=1), use_tqdm=False)[0].outputs[0].text
             y_b += y_t
             if y_b.find("</search>") != -1 or y_b.find("</answer>") != -1:
                 break
-            print(y_b)
-        return x
+        return y_b

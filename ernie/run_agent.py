@@ -3,7 +3,6 @@ import argparse
 import vllm
 
 from .controller import NeuralController
-from ernie.legacy.retriever import RetrieverConfig
 from .agent import DeepResearchAgent
 
 
@@ -23,7 +22,7 @@ def run():
 
     args = parser.parse_args()
 
-    retriever_config = RetrieverConfig(args.index_path, args.corpus_path)
+    # retriever_config = RetrieverConfig(args.index_path, args.corpus_path)
     
     model = vllm.LLM(
         model=args.model,
@@ -42,7 +41,6 @@ def run():
         model=model,
         k=args.k,
         B=args.action_budget,
-        retriever_config=retriever_config,
     )
 
     print("Researching deeply...")

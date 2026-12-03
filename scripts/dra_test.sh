@@ -2,7 +2,7 @@
 #SBATCH --partition=csedu
 #SBATCH --account=csedui00041
 #SBATCH --gres=gpu:2
-#SBATCH --mem=24GB
+#SBATCH --mem=6GB
 #SBATCH --time=1:0:0
 
 user_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman
