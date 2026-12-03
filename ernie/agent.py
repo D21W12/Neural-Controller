@@ -96,7 +96,7 @@ class DeepResearchAgent:
         controller_actions_prob = []
         controller_actions = []
         while b < self.B:
-            y_b = self.llm_generate(self.TEMPLATE, y)
+            y_b = self.llm_generate(self.TEMPLATE, question, y)
             y += y_b
             print(y)
             print(y_b.find("<answer>"), y_b.find("</answer>"))
@@ -133,7 +133,7 @@ class DeepResearchAgent:
             # Controller says "INTERVENE"
             if control_signal == 1:
                 print("Intervening")
-                rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, f"\nQuestion: {question}.\nLast N turns: {y}.\n")
+                rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, question, y)
                 y += rethink_output
                 print("Rethink output: ", rethink_output)
                 y = self.retrieve(y, rethink_output)
@@ -142,11 +142,11 @@ class DeepResearchAgent:
             if control_signal == 2:
                 print("Stopping")
                 # Prompt model to produce answers
-                y += self.llm_generate(self.STOP, y)
+                y += self.llm_generate(self.STOP, question, y)
                 return y, torch.stack(controller_actions_prob), controller_actions
 
         # Out of turns
-        y += self.llm_generate(self.STOP, y)
+        y += self.llm_generate(self.STOP, question, y)
         return y, torch.stack(controller_actions_prob), controller_actions
 
     def retrieve(self, y, y_b):
@@ -161,12 +161,23 @@ class DeepResearchAgent:
             y += f"<information>{doc["contents"]}</information>"
         return y
 
-    def llm_generate(self, system_prompt, x):
-        y_b = " "
+    def build_prompt(self, system_prompt, question, x=""):
+        tok = self.llm.get_tokenizer()
+        prompt = tok.apply_chat_template(
+            [{"role": "system", "content": system_prompt},
+             {"role": "user", "content": question}],
+            tokenize=False,
+            add_generation_prompt=True,  # appends "<|im_start|>assistant\n"
+        )
+        return prompt + x  # the model continues its own assistant turn
+
+    def llm_generate(self, system_prompt, question, x):
+        params = vllm.SamplingParams(
+            max_tokens=1024,
+            stop=["</search>", "</answer>"],
+            include_stop_str_in_output=True,
+        )
+        prompt = self.build_prompt(system_prompt, question, x)
         print("Generating...")
-        while True:
-            y_t = self.llm.generate(system_prompt + x + y_b, sampling_params=vllm.SamplingParams(max_tokens=1), use_tqdm=False)[0].outputs[0].text
-            y_b += y_t
-            if y_b.find("</search>") != -1 or y_b.find("</answer>") != -1:
-                break
-        return y_b
+        out = self.llm.generate([prompt], params, use_tqdm=False)[0].outputs[0].text
+        return out
