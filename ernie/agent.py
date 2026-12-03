@@ -63,6 +63,7 @@ class DeepResearchAgent:
             "IMPORTANT: The <answer> tag must contain ONLY the short "
             "factual answer,no explanations, no reasoning, no bullet points. Put all "
             "reasoning inside <think>. "
+            "Here is an example: "
             "<think> your reasoning over the collected evidence </think>\n"
             "<answer> your short answer </answer>"
             )
@@ -96,7 +97,8 @@ class DeepResearchAgent:
         controller_actions_prob = []
         controller_actions = []
         while b < self.B:
-            y_b = self.llm_generate(self.TEMPLATE, question, y)
+            prompt = self.build_prompt(self.TEMPLATE, y, "<think>")
+            y_b = self.llm_generate(prompt)
             y += y_b
             print(y)
             print(y_b.find("<answer>"), y_b.find("</answer>"))
@@ -133,7 +135,7 @@ class DeepResearchAgent:
             # Controller says "INTERVENE"
             if control_signal == 1:
                 print("Intervening")
-                rethink_output = self.llm_generate(self.CRITICAL_RETHINKER, question, y)
+                rethink_output = self.reevaluate(question, y)
                 y += rethink_output
                 print("Rethink output: ", rethink_output)
                 y = self.retrieve(y, rethink_output)
@@ -142,13 +144,11 @@ class DeepResearchAgent:
             if control_signal == 2:
                 print("Stopping")
                 # Prompt model to produce answers
-                y += self.STOP
-                y += self.llm_generate(self.TEMPLATE, question, y)
+                y += self.stop(y, question)
                 return y, torch.stack(controller_actions_prob), controller_actions
 
         # Out of turns
-        y += self.STOP
-        y += self.llm_generate(self.TEMPLATE, question, y)
+        y += self.stop(question, y)
         return y, torch.stack(controller_actions_prob), controller_actions
 
     def retrieve(self, y, y_b):
@@ -163,23 +163,34 @@ class DeepResearchAgent:
             y += f"<information>{doc["contents"]}</information>"
         return y
 
-    def build_prompt(self, system_prompt, question, x=""):
+    def build_prompt(self, system_prompt, context, prefix="<think>"):
         tok = self.llm.get_tokenizer()
         prompt = tok.apply_chat_template(
             [{"role": "system", "content": system_prompt},
-             {"role": "user", "content": question}],
+             {"role": "user", "content": context}],
             tokenize=False,
-            add_generation_prompt=True,  # appends "<|im_start|>assistant\n"
+            add_generation_prompt=True,
         )
-        return prompt + x  # the model continues its own assistant turn
+        return prompt + prefix
 
-    def llm_generate(self, system_prompt, question, x):
+    def stop(self, question, y):
+        user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
+        prompt = self.build_prompt(self.STOP, user, prefix="<think>")
+        out = self.llm_generate(prompt, stop=("</answer>",))
+        return "<think>" + out.text
+
+    def reevaluate(self, question, y):
+        user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
+        prompt = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
+        out = self.llm_generate(prompt, stop=("</search>",))
+        return "<rethink>" + out.text
+
+    def llm_generate(self, prompt, stop=("</search>", "</answer>", "<information>")):
         params = vllm.SamplingParams(
-            max_tokens=1024,
-            stop=["</search>", "</answer>", "<information>"],
+            max_tokens=512,
+            stop=stop,
             include_stop_str_in_output=True,
         )
-        prompt = self.build_prompt(system_prompt, question, x)
         print("Generating...")
         out = self.llm.generate([prompt], params, use_tqdm=False)[0].outputs[0]
         text = out.text
