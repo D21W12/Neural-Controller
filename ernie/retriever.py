@@ -347,3 +347,17 @@ class DummyRetriever:
     def retrieve(self, query: str, k: int):
         return [{"contents": "Blank"} for _ in range(k)]
 
+
+if __name__=="__main__":
+    retriever = DenseRetriever(
+        device="cpu",
+        corpus_path="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/partial.json",
+        index_dir="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/index/bge_Flat.index",
+        topk=50,
+        retrieval_use_fp16=True,
+        retriever_name="bge",
+        retrieval_batch_size=1,
+        retrieval_query_max_length=512,
+    )
+    results = retriever.search("Radboud University")
+    print(results)
