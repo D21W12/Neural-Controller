@@ -10,6 +10,8 @@ class NeuralController(nn.Module):
     def __init__(self):
         super().__init__()
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
+        self.tokenizer.truncation_side = "left"  # Make sure the left is truncated
+
         self.bert = BertModel.from_pretrained("bert-base-uncased")
 
         self.head = nn.Sequential(

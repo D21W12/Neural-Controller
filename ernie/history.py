@@ -32,6 +32,9 @@ class History:
         plt.title("Rewards over epochs")
         plt.show()
 
+    def save(self, f):
+        self.df.to_csv(f)
+
     def __getitem__(self, item):
         return self.df.iloc[item]
 

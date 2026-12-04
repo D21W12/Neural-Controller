@@ -85,7 +85,7 @@ class DeepResearchAgent:
         self.train = train
         self.retriever = retriever
 
-    def generate(self, question) -> tuple[str, torch.Tensor, list[str]]:
+    def generate(self, question) -> tuple[str, torch.Tensor, torch.Tensor]:
         """
         Generates an answer to a question using SearchR1 while monitoring if the agent stagnates.
 
@@ -108,17 +108,18 @@ class DeepResearchAgent:
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self.retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
-                return y, torch.stack(controller_actions_prob), controller_actions
+                return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
             else:
                 print("Answer not correct")
                 y += "My action is not correct. Let me rethink."
+                b += 1
                 continue
             b += 1
 
             # Controller stuff
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
-            controller_output = self.controller([y_b])[0]
+            controller_output = self.controller([y])[0]
             if self.train:
                 control_signal = torch.multinomial(controller_output, 1)[0]
             else:
@@ -146,11 +147,11 @@ class DeepResearchAgent:
                 print("Stopping")
                 # Prompt model to produce answers
                 y += self.stop(y, question)
-                return y, torch.stack(controller_actions_prob), controller_actions
+                return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
 
         # Out of turns
         y += self.stop(question, y)
-        return y, torch.stack(controller_actions_prob), controller_actions
+        return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
 
     def retrieve(self, y, y_b):
         print("Retrieving...")

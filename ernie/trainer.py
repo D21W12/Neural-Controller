@@ -1,13 +1,13 @@
-from functools import reduce
+from collections import Counter
 
 import torch
 
 from torch.utils.data import DataLoader
 from tqdm import trange
 
-# from ernie.agent import DeepResearchAgent
-from ernie.controller import NeuralController
-from ernie.history import History
+from .agent import DeepResearchAgent
+from .controller import NeuralController
+from .history import History
 
 
 class Trainer:
@@ -28,6 +28,7 @@ class Trainer:
         self.history = History()
 
     def train(self, dataloader: DataLoader, epochs: int):
+        self.controller.train()
         for e in trange(epochs):
             self._epoch(dataloader, e)
 
@@ -44,9 +45,13 @@ class Trainer:
                 # Generate the episode
                 y, episode_actions_prob, episode_actions  = self.agent.generate(query)
 
+                # Extracting the answer
+                predicted = self.extract_answer(y)
+
                 # Calculate the rewards
                 rewards = torch.zeros(episode_actions_prob.shape[0])
-                rewards[-1] = self.final_reward(y, answer)
+                if predicted:
+                    rewards[-1] = self.final_reward(y, predicted, answer)
 
                 # Store the data needed for training
                 episode_returns = self.returns(rewards)
@@ -65,8 +70,9 @@ class Trainer:
                 )
 
             # Concatenate all the data into one big batch
+            device = self.controller.device
             actions_prob = torch.cat(actions_prob, dim=0)
-            actions = torch.cat(actions)
+            actions = torch.cat(actions).to(device)
             returns = torch.cat(returns, dim=0)
 
             # Make one training step
@@ -99,50 +105,23 @@ class Trainer:
             y_hat = y[start + len("<answer>"):end]
         return y_hat
 
-    def final_reward(self, y, answer):
-        # Extract the answer
-        y_hat = self.extract_answer(y)
+    def final_reward(self, predicted, answer):
 
-        if y_hat == "":
-            return 0
-        return 1 if self.F1(answer, y_hat) > self.threshold else -1
+        # Missing, empty or whitespace-only answer
+        if not predicted.strip():
+            return -1
+
+        return 1 if self.F1(answer, predicted) > self.threshold else -1
 
     @classmethod
     def F1(cls, y: str, y_hat: str):
+        y = y.lower().split()
+        y_hat = y_hat.lower().split()
 
-        # If we have an empty string the F1 score is 0
-        if not y or not y_hat: return 0
+        overlap = sum((Counter(y) & Counter(y_hat)).values())
+        if overlap == 0:
+            return 0.0
 
-        # Get the list of words
-        y.lower(), y_hat.lower()
-        y = y.split()
-        y_hat = y_hat.split()
-
-        recall = cls.recall(y, y_hat)
-        precision = cls.precision(y, y_hat)
-
-        if precision == 0 or recall == 0: return 0
-        return (2 * precision * recall) / (precision + recall)
-
-    @classmethod
-    def recall(cls, y: list[str], y_hat: list[str]):
-        intersection = reduce(lambda x, y: x + y, map(lambda x: y_hat.count(x), y))
-        return intersection / len(y)
-
-    @classmethod
-    def precision(cls, y: list[str], y_hat: list[str]):
-        intersection = reduce(lambda x, y: x + y, map(lambda x: y_hat.count(x), y))
-        return intersection / len(y_hat)
-
-
-if __name__ == "__main__":
-    y = "Ik denk dat ik het antwoord heb. <answer>Daan</answer>"
-    answer = "Daan"
-    trainer = Trainer(
-        None,
-        None,
-        None,
-        0.95,
-        0.5
-    )
-    print(trainer.final_reward(y, answer))
+        precision = overlap / len(y_hat)
+        recall = overlap / len(y)
+        return 2 * precision * recall / (precision + recall)

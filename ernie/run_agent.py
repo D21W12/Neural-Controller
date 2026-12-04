@@ -14,7 +14,6 @@ def run():
     parser.add_argument("--corpus_path", type=str)
     parser.add_argument("--model", type=str)
     parser.add_argument("--device", type=str)
-    parser.add_argument("--controller", type=str, default="ernie")
     parser.add_argument('--max_steps', type=int, default=None)
     parser.add_argument('--action_budget', type=int, default=4)
     parser.add_argument('--k', type=int, default=5)
