@@ -352,7 +352,7 @@ if __name__=="__main__":
     retriever = DenseRetriever(
         device="cpu",
         corpus_path="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/corpus/partial.json",
-        index_dir="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/index/bge_Flat.index",
+        index_dir="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/index/bge/",
         topk=50,
         retrieval_use_fp16=True,
         retriever_name="bge",
