@@ -2,7 +2,7 @@ import vllm
 import torch
 
 from .controller import NeuralController
-from .retriever import DummyRetriever
+from .retriever import BaseRetriever
 
 
 class DeepResearchAgent:
@@ -72,6 +72,7 @@ class DeepResearchAgent:
             self,
             controller: NeuralController,
             model: vllm.LLM,
+            retriever: BaseRetriever,
             k: int,
             B: int = 4,
             train: bool = False,
@@ -82,7 +83,7 @@ class DeepResearchAgent:
         self.k = k
         self.B = B
         self.train = train
-        self.retriever = DummyRetriever()  # Qwen3DenseRetriever(retriever_config)
+        self.retriever = retriever
 
     def generate(self, question) -> tuple[str, torch.Tensor, list[str]]:
         """
@@ -158,7 +159,7 @@ class DeepResearchAgent:
         q = y_b[start + len("<search>"):end]
 
         # Retrieve relevant documents
-        docs = self.retriever.retrieve(q, k=self.k)
+        docs = self.retriever.search(q)
         for doc in docs:
             y += f"<information>{doc["contents"]}</information>"
         return y

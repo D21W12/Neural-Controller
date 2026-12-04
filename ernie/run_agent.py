@@ -4,6 +4,7 @@ import vllm
 
 from .controller import NeuralController
 from .agent import DeepResearchAgent
+from .retriever import DenseRetriever
 
 
 def run():
@@ -22,8 +23,17 @@ def run():
 
     args = parser.parse_args()
 
-    # retriever_config = RetrieverConfig(args.index_path, args.corpus_path)
-    
+    retriever = DenseRetriever(
+        device="cpu",
+        corpus_path=args.corpus_path,
+        index_dir=args.index_path,
+        topk=args.k,
+        retrieval_use_fp16=True,
+        retriever_name="bge",
+        retrieval_batch_size=1,
+        retrieval_query_max_length=512,
+    )
+
     model = vllm.LLM(
         model=args.model,
         download_dir=args.download_dir,
@@ -41,6 +51,7 @@ def run():
         model=model,
         k=args.k,
         B=args.action_budget,
+        retriever=retriever,
     )
 
     print("Researching deeply...")

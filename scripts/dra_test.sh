@@ -15,8 +15,8 @@ uv_bin="$UV_INSTALL_DIR"/uv
 
 # Note that I've changed the options for the index_dir in the source code of the evalution py file, so that
 # we can pass our own index file.
-index_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/daanwichmann/phase1/indices
-corpus_path=/vol/csedu-nobackup/course/I00041_informationretrieval/shared/trqa/data/shared/corpus_wikipedia_en-20251001_rewritten_partial.jsonl
+index_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/index/bge/
+corpus_path=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/corpus/partial.json
 
 # Change the huggingface cache location (because my home directory is as full :( ).
 export HF_HOME="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/.cache/huggingface"
