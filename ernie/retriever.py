@@ -281,11 +281,15 @@ class DenseRetriever(BaseRetriever):
             index_dir=index_dir,
         )
 
-        print('loading index ...')
+        print('Loading index...')
         self.index = faiss.read_index(self.index_path)
+        print("Loaded index!")
 
-        print('loading corpus ...')
+        print('Loading corpus...')
         self.corpus = load_corpus(self.corpus_path)
+        print("Loaded corpus!")
+
+        print('Loading encoder...')
         self.encoder = Encoder(
             model_name=retriever_name,
             model_path=self.retrieval_model_path,
@@ -294,6 +298,8 @@ class DenseRetriever(BaseRetriever):
             use_fp16=retrieval_use_fp16,
             device=device
         )
+        print("Loaded encoder!")
+
         self.topk = topk
         self.batch_size = retrieval_batch_size
 
@@ -349,6 +355,7 @@ class DummyRetriever:
 
 
 if __name__=="__main__":
+    print("Constructing retriever")
     retriever = DenseRetriever(
         device="cpu",
         corpus_path="/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/corpus/partial.json",
