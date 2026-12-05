@@ -50,7 +50,7 @@ class Trainer:
 
                 # Calculate the rewards
                 rewards = torch.zeros(episode_actions_prob.shape[0])
-                if predicted:
+                if predicted and rewards.numel() > 0:
                     rewards[-1] = self.final_reward(predicted, answer)
 
                 # Store the data needed for training
