@@ -7,7 +7,7 @@ from transformers import AutoTokenizer, BertModel
 class NeuralController(nn.Module):
     ACTIONS = {0: "Continue", 1: "Intervene", 2: "Stop"}
 
-    def __init__(self):
+    def __init__(self, hidden_size: int = 128):
         super().__init__()
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
         self.tokenizer.truncation_side = "left"  # Make sure the left is truncated
@@ -15,7 +15,8 @@ class NeuralController(nn.Module):
         self.bert = BertModel.from_pretrained("bert-base-uncased")
 
         self.head = nn.Sequential(
-            nn.Linear(self.bert.config.hidden_size, len(self.ACTIONS.keys())),
+            nn.Linear(self.bert.config.hidden_size, hidden_size),
+            nn.Linear(hidden_size, len(self.ACTIONS.keys())),
             nn.Softmax()
         )
         self.device = "cpu"

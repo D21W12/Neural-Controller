@@ -45,8 +45,8 @@ echo "Downloading vllm..."
 
 echo "Running scripts..."
 uv run python -m ernie.train \
-  --checkpoint_controller "$checkpoint_controller_path" \
-  --checkpoint_optimizer "$checkpoint_optimizer_path" \
+  --checkpoint_controller "$controller_checkpoint_path" \
+  --checkpoint_optimizer "$optimizer_checkpoint_path" \
   --lr 0.001 \
   --batch_size 1 \
   --subset_size 100 \
