@@ -38,15 +38,15 @@ source $HOME/.local/bin/env
 
 echo "Setting up venv via uv..."
 cd "$src_dir"
-# uv sync
+uv sync
 
 echo "Downloading vllm..."
-# uv pip install vllm --torch-backend=auto
+uv pip install vllm --torch-backend=auto
 
 echo "Running scripts..."
 uv run python -m ernie.train \
-  --checkpoint_controller "$checkpoint_controller" \
-  --checkpoint_optimizer "$checkpoint_optimizer" \
+  --checkpoint_controller "$checkpoint_controller_path" \
+  --checkpoint_optimizer "$checkpoint_optimizer_path" \
   --lr 0.001 \
   --batch_size 1 \
   --subset_size 1000 \
