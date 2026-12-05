@@ -3,7 +3,7 @@
 #SBATCH --account=csedui00041
 #SBATCH --gres=gpu:2
 #SBATCH --mem=24GB
-#SBATCH --time=0:10:0
+#SBATCH --time=2:0:0
 
 user_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman
 src_dir="$user_dir"/Neural-Controller
