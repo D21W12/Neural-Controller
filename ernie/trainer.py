@@ -86,6 +86,8 @@ class Trainer:
     def _step(self, actions_prob, actions, returns):
 
         print("Performing an update step...")
+        print("CUDA before step:")
+        print(torch.cuda.memory_summary())
 
         log = torch.log(actions_prob.gather(1, actions.unsqueeze(1)).squeeze()) * returns
         loss = -torch.mean(log)
@@ -93,6 +95,9 @@ class Trainer:
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
+
+        print("CUDA after step:")
+        print(torch.cuda.memory_summary())
 
     def returns(self, rewards):
         returns = torch.zeros_like(rewards, device=self.controller.device)
