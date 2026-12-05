@@ -80,6 +80,8 @@ class Trainer:
 
     def _step(self, actions_prob, actions, returns):
 
+        print("Performing an update step...")
+
         log = torch.log(actions_prob.gather(1, actions.unsqueeze(1)).squeeze()) * returns
         loss = -torch.mean(log)
 
