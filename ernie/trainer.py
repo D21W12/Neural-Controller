@@ -50,8 +50,10 @@ class Trainer:
 
                 # Calculate the rewards
                 rewards = torch.zeros(episode_actions_prob.shape[0])
-                if predicted and rewards.numel() > 0:
-                    rewards[-1] = self.final_reward(predicted, answer)
+                if rewards.numel() == 0:
+                    continue
+
+                rewards[-1] = self.final_reward(predicted, answer)
 
                 # Store the data needed for training
                 episode_returns = self.returns(rewards)
@@ -68,6 +70,9 @@ class Trainer:
                     reward=rewards[-1],
                     timesteps=len(episode_actions)
                 )
+
+            if len(returns) == 0:
+                continue
 
             # Concatenate all the data into one big batch
             device = self.controller.device
