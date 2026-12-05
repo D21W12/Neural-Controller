@@ -38,10 +38,10 @@ source $HOME/.local/bin/env
 
 echo "Setting up venv via uv..."
 cd "$src_dir"
-uv sync
+#uv sync
 
 echo "Downloading vllm..."
-uv pip install vllm --torch-backend=auto
+#uv pip install vllm --torch-backend=auto
 
 echo "Running scripts..."
 uv run python -m ernie.train \
