@@ -39,6 +39,11 @@ class NeuralController(nn.Module):
     def load(self, path):
         self.load_state_dict(torch.load(path, map_location=self.device))
 
+    def train(self):
+        super().train()
+        for param in self.bert.parameters():
+            param.requires_grad = False
+
 
 if __name__ == "__main__":
     print("Initializing controller")
