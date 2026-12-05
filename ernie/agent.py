@@ -50,7 +50,7 @@ class DeepResearchAgent:
                           "\n"
                           "Example response: "
                           "<rethink> Your reasoning here </rethink> "
-                          "<query> Your new search query here </query> "
+                          "<search> Your new search query here </search> "
                           "Please do not provide your reasoing in <think> </think> blocks."
                           )
 
@@ -108,7 +108,7 @@ class DeepResearchAgent:
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self.retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
-                return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
+                return self.results(y, controller_actions_prob, controller_actions)
             else:
                 print("Answer not correct")
                 y += "My action is not correct. Let me rethink."
@@ -146,17 +146,20 @@ class DeepResearchAgent:
             if control_signal == 2:
                 print("Stopping")
                 # Prompt model to produce answers
-                y += self.stop(y, question)
-                return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
+                y += self.stop(question, y)
+                return self.results(y, controller_actions_prob, controller_actions)
 
         # Out of turns
         y += self.stop(question, y)
-        return y, torch.stack(controller_actions_prob), torch.tensor(controller_actions)
+        return self.results(y, controller_actions_prob, controller_actions)
 
     def retrieve(self, y, y_b):
         print("Retrieving...")
         # Extract query
         start, end = y_b.rfind("<search>"), y_b.rfind("</search>")
+        if start == -1 or end < start:
+            return y
+
         q = y_b[start + len("<search>"):end]
 
         # Retrieve relevant documents
@@ -205,3 +208,13 @@ class DeepResearchAgent:
                 out2 = self.llm.generate([prompt2], params, use_tqdm=False)[0].outputs[0]
                 text = text + "\n<search>" + out2.text
         return text
+
+    def results(self, y, probs, actions) -> tuple[str, torch.Tensor, torch.Tensor]:
+        """Builds the return value, also when the controller was never called."""
+        if probs:
+            probs_tensor = torch.stack(probs)
+        else:
+            probs_tensor = torch.empty((0, 3))  # N = 0, 3 controller actions
+
+        actions_tensor = torch.tensor([int(a) for a in actions], dtype=torch.long)
+        return y, probs_tensor, actions_tensor
