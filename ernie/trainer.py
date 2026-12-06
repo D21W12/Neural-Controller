@@ -7,7 +7,7 @@ from tqdm import trange
 
 from .agent import DeepResearchAgent
 from .controller import NeuralController
-from .history import History
+from .history import EpisodeHistory, ControllerHistory
 
 
 class Trainer:
@@ -25,7 +25,8 @@ class Trainer:
         self.optimizer = optimizer
         self.discount = discount
         self.threshold = threshold
-        self.history = History()
+        self.episode_history = EpisodeHistory()
+        self.controller_history = ControllerHistory()
 
     def train(self, dataloader: DataLoader, epochs: int):
         self.controller.train()
@@ -62,13 +63,18 @@ class Trainer:
                 returns.append(episode_returns)
 
                 # Record training episode in history
-                self.history.record(
+                self.episode_history.record(
                     epoch=epoch,
                     question=query,
                     answer=answer,
                     generated=y,
                     reward=rewards[-1],
                     timesteps=len(episode_actions)
+                )
+                self.controller_history.record(
+                    epoch=epoch,
+                    question=query,
+                    actions=episode_actions
                 )
 
             if len(returns) == 0:

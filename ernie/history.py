@@ -7,6 +7,21 @@ class History:
     def __init__(self):
         self.data = []
 
+    @property
+    def df(self):
+        return pd.DataFrame(self.data)
+
+    def save(self, f):
+        self.df.to_csv(f)
+
+    def __getitem__(self, item):
+        return self.df.iloc[item]
+
+    def record(self, *args, **kwargs):
+        raise NotImplemented
+
+class EpisodeHistory(History):
+
     def record(self, epoch, question, answer, generated, reward, timesteps):
         self.data.append(
             {
@@ -19,10 +34,6 @@ class History:
             }
         )
 
-    @property
-    def df(self):
-        return pd.DataFrame(self.data)
-
     def plot_reward(self):
         grouped = self.df.groupby("epoch")
         mean_reward = grouped["reward"].mean()
@@ -32,14 +43,23 @@ class History:
         plt.title("Rewards over epochs")
         plt.show()
 
-    def save(self, f):
-        self.df.to_csv(f)
 
-    def __getitem__(self, item):
-        return self.df.iloc[item]
+class ControllerHistory(History):
+
+    def record(self, epoch, question, actions):
+        for i, action in enumerate(actions):
+            self.data.append(
+                {
+                    "epoch": epoch,
+                    "question": question,
+                    "action": action,
+                    "timestep": i
+                }
+            )
+
 
 if __name__ == "__main__":
-    history = History()
+    history = EpisodeHistory()
     history.record(
         1,
         "What is Daan's age?",
