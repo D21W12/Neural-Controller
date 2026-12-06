@@ -98,7 +98,7 @@ class DeepResearchAgent:
         controller_actions_prob = []
         controller_actions = []
         while b < self.B:
-            prompt = self.build_prompt(self.TEMPLATE, y, "<think>")
+            prompt, y = self.build_prompt(self.TEMPLATE, y, "<think>")
             y_b = self.llm_generate(prompt)
             y += y_b
             print(y)
@@ -164,9 +164,10 @@ class DeepResearchAgent:
 
         # Retrieve relevant documents
         docs = self.retriever.search(q)
+        y += "<information>"
         for doc in docs:
-            y += f"<information>{doc["contents"]}</information>"
-        return y
+            y += doc["contents"] + "\n"
+        return y + "</information>"
 
     def build_prompt(self, system_prompt, context, prefix="<think>"):
         tok = self.llm.get_tokenizer()
@@ -176,6 +177,7 @@ class DeepResearchAgent:
             tokenize=False,
             add_generation_prompt=True,
         )
+        context += prefix
         return prompt + prefix
 
     def stop(self, question, y):
