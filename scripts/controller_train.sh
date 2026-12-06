@@ -3,7 +3,7 @@
 #SBATCH --account=csedui00041
 #SBATCH --gres=gpu:2
 #SBATCH --mem=24GB
-#SBATCH --time=2:0:0
+#SBATCH --time=5:0:0
 
 user_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman
 src_dir="$user_dir"/Neural-Controller
@@ -13,8 +13,8 @@ download_dir="$user_dir"/hf_cache
 UV_INSTALL_DIR="$user_dir"/uv
 uv_bin="$UV_INSTALL_DIR"/uv
 
-controller_checkpoint_path=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/checkpoint/controller_test_1.pt
-optimizer_checkpoint_path=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/optimizer_test_1.pt
+controller_checkpoint_path=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/checkpoint/controller_only_head_1.pt
+optimizer_checkpoint_path=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman/Neural-Controller/data/optimizer_only_head_1.pt
 
 # Note that I've changed the options for the index_dir in the source code of the evalution py file, so that
 # we can pass our own index file.
@@ -49,8 +49,8 @@ uv run python -m ernie.train \
   --checkpoint_optimizer "$optimizer_checkpoint_path" \
   --lr 0.001 \
   --batch_size 1 \
-  --subset_size 100 \
-  --epochs 1 \
+  --subset_size 1000 \
+  --epochs 20 \
   --discount 0.99 \
   --reward_threshold 0.5 \
   --index_path "$index_dir" \
