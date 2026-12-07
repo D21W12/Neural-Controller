@@ -54,7 +54,9 @@ class Trainer:
     ):
         self.controller.train()
         for e in trange(epochs):
+            print(f"Start epoch {e}")
             self._epoch(dataloader, e)
+            print(f"Finished epoch {e}")
 
             torch.save(self.controller.state_dict(), checkpoint_controller)
             torch.save(self.optimizer.state_dict(), checkpoint_optimizer)
