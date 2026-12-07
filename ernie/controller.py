@@ -16,7 +16,6 @@ class NeuralController(nn.Module):
 
         self.head = nn.Sequential(
             nn.Linear(self.bert.config.hidden_size, hidden_size),
-            nn.Linear(hidden_size, len(self.ACTIONS.keys())),
             nn.Softmax()
         )
         self.device = "cpu"
@@ -40,10 +39,14 @@ class NeuralController(nn.Module):
     def load(self, path):
         self.load_state_dict(torch.load(path, map_location=self.device))
 
-    def train(self):
-        super().train()
-        for param in self.bert.parameters():
+    def train(self, mode: bool = True):
+        super().train(mode)
+        for param in self.bert.embeddings.parameters():
             param.requires_grad = False
+
+        for layer in self.bert.encoder.layer[:9]:
+            for param in layer.parameters():
+                param.requires_grad = False
 
 
 if __name__ == "__main__":

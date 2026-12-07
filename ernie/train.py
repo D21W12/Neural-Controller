@@ -22,7 +22,6 @@ def train():
     parser.add_argument("--subset_size", type=int)
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--discount", type=float, default="0.99")
-    parser.add_argument("--reward_threshold", type=float, default="0.5")
     parser.add_argument("--batch_size", type= int, default=1)
     parser.add_argument("--index_path", type=str)
     parser.add_argument("--corpus_path", type=str)
@@ -85,7 +84,6 @@ def train():
         controller=controller,
         optimizer=optimizer,
         discount=args.discount,
-        threshold=args.reward_threshold,
     )
 
     dataset = HotpotQADataset(n=args.subset_size, split="train")
@@ -97,7 +95,7 @@ def train():
     torch.save(optimizer.state_dict(), args.checkpoint_optimizer)
 
     trainer.episode_history.save(args.checkpoint_controller + "-episode-history.csv")
-    trainer.episode_history.save(args.checkpoint_controller + "-controller-history.csv")
+    trainer.controller_history.save(args.checkpoint_controller + "-controller-history.csv")
 
 
 if __name__ == "__main__":

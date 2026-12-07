@@ -1,6 +1,9 @@
-from collections import Counter
+import string
+import re
 
 import torch
+
+from collections import Counter
 
 from torch.utils.data import DataLoader
 from tqdm import trange
@@ -18,13 +21,11 @@ class Trainer:
             controller: NeuralController,
             optimizer: torch.optim.Optimizer,
             discount: float,
-            threshold: float,
     ):
         self.agent = agent
         self.controller = controller
         self.optimizer = optimizer
         self.discount = discount
-        self.threshold = threshold
         self.episode_history = EpisodeHistory()
         self.controller_history = ControllerHistory()
 
@@ -129,17 +130,36 @@ class Trainer:
         if not predicted.strip():
             return -1
 
-        return 1 if self.F1(answer, predicted) > self.threshold else -1
+        return self.F1(answer, predicted)
 
     @classmethod
-    def F1(cls, y: str, y_hat: str):
-        y = y.lower().split()
-        y_hat = y_hat.lower().split()
+    def normalize(cls, text: str) -> str:
+        """Lowercase, strip punctuation and articles, collapse whitespace."""
+        text = text.lower()
+        text = "".join(ch for ch in text if ch not in string.punctuation)
+        text = re.sub(r"\b(a|an|the)\b", " ", text)
+        return " ".join(text.split())
 
-        overlap = sum((Counter(y) & Counter(y_hat)).values())
-        if overlap == 0:
+    @classmethod
+    def F1(cls, prediction: str, answer: str):
+        pred_tokens = cls.normalize(prediction).split()
+        ref_tokens = cls.normalize(answer).split()
+
+        # If either side is empty, F1 is 1 only when both are empty
+        if not pred_tokens or not ref_tokens:
+            return float(pred_tokens == ref_tokens)
+
+        common = Counter(pred_tokens) & Counter(ref_tokens)
+        num_same = sum(common.values())
+        if num_same == 0:
             return 0.0
 
-        precision = overlap / len(y_hat)
-        recall = overlap / len(y)
+        precision = num_same / len(pred_tokens)
+        recall = num_same / len(ref_tokens)
         return 2 * precision * recall / (precision + recall)
+
+
+if __name__ == "__main__":
+    predicted = "16 years old"
+    answer = "16 years"
+    print(Trainer.F1(predicted, answer))
