@@ -34,6 +34,7 @@ class Trainer:
             controller: NeuralController,
             optimizer: torch.optim.Optimizer,
             discount: float,
+            continue_from: int = 0,
     ):
         self.agent = agent
         self.controller = controller
@@ -42,6 +43,7 @@ class Trainer:
         self.episode_history = EpisodeHistory()
         self.controller_history = ControllerHistory()
         self.baseline = Baseline(0.95)
+        self.continue_from = continue_from
 
     def train(
             self,
@@ -57,8 +59,8 @@ class Trainer:
             torch.save(self.controller.state_dict(), checkpoint_controller)
             torch.save(self.optimizer.state_dict(), checkpoint_optimizer)
 
-            self.episode_history.save(checkpoint_controller + "-episode-history.csv")
-            self.controller_history.save(checkpoint_controller + "-controller-history.csv")
+            self.episode_history.save(checkpoint_controller + f"-episode-history-{self.continue_from}.csv")
+            self.controller_history.save(checkpoint_controller + f"-controller-history-{self.continue_from}.csv")
 
     def _epoch(self, dataloader: DataLoader, epoch: int):
         for batch in dataloader:
@@ -83,7 +85,7 @@ class Trainer:
 
                 # Record training episode in history
                 self.episode_history.record(
-                    epoch=epoch,
+                    epoch=epoch + self.continue_from,
                     question=query,
                     answer=answer,
                     generated=y,
@@ -91,7 +93,7 @@ class Trainer:
                     timesteps=len(actions)
                 )
                 self.controller_history.record(
-                    epoch=epoch,
+                    epoch=epoch + self.continue_from,
                     question=query,
                     actions=actions
                 )

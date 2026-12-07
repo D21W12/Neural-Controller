@@ -33,6 +33,7 @@ def train():
     parser.add_argument('--k', type=int, default=5)
     parser.add_argument('--tensor_parallel_size', type=int, default=1)
     parser.add_argument('--download_dir', type=str, default=None)
+    parser.add_argument('--continue_from', type=int, default=0)
 
     args = parser.parse_args()
 
@@ -88,12 +89,18 @@ def train():
         controller=controller,
         optimizer=optimizer,
         discount=args.discount,
+        continue_from=args.continue_from
     )
 
     dataset = HotpotQADataset(n=args.subset_size, split="train")
     dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
 
-    trainer.train(dataloader, epochs=args.epochs)
+    trainer.train(
+        dataloader,
+        epochs=args.epochs,
+        checkpoint_controller=args.checkpoint_controller,
+        checkpoint_optimizer=args.checkpoint_optimizer,
+    )
 
 
 

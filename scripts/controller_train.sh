@@ -47,10 +47,11 @@ echo "Running scripts..."
 uv run python -m ernie.train \
   --checkpoint_controller "$controller_checkpoint_path" \
   --checkpoint_optimizer "$optimizer_checkpoint_path" \
+  --continue_from 0 \
   --lr 0.001 \
   --batch_size 1 \
-  --subset_size 1000 \
-  --epochs 10 \
+  --subset_size 100 \
+  --epochs 5 \
   --discount 0.99 \
   --index_path "$index_dir" \
   --corpus_path "$corpus_path" \
