@@ -72,6 +72,10 @@ def train():
     if os.path.isfile(args.checkpoint_controller):
         controller.load(args.checkpoint_controller)
 
+    params = [
+        {"params": controller.bert.parameters(), "lr": 5e-5},
+        {"params": controller.head.parameters(), "lr": args.lr}
+    ]
     optimizer = Adam(controller.parameters(), lr=args.lr)
 
     # Load existing checkpoint if  available

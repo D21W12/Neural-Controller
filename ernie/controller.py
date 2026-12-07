@@ -24,7 +24,7 @@ class Controller(ABC, nn.Module):
 
 class NeuralController(Controller):
 
-    def __init__(self, hidden_size: int = 128):
+    def __init__(self):
         super().__init__()
         self.tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
         self.tokenizer.truncation_side = "left"  # Make sure the left is truncated
@@ -32,7 +32,7 @@ class NeuralController(Controller):
         self.bert = BertModel.from_pretrained("bert-base-uncased")
 
         self.head = nn.Sequential(
-            nn.Linear(self.bert.config.hidden_size, hidden_size),
+            nn.Linear(self.bert.config.hidden_size, len(self.ACTIONS)),
             nn.Softmax()
         )
         self.device = "cpu"
@@ -64,6 +64,7 @@ class NeuralController(Controller):
         for layer in self.bert.encoder.layer[:9]:
             for param in layer.parameters():
                 param.requires_grad = False
+        return self
 
 
 class DummyController(Controller):

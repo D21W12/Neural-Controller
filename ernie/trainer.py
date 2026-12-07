@@ -13,6 +13,19 @@ from .controller import NeuralController
 from .history import EpisodeHistory, ControllerHistory
 
 
+class Baseline:
+
+    def __init__(self, weight: float = 0.95):
+        self.value = None
+        self.weight = weight
+
+    def update(self, x: float):
+        if self.value is None:
+            self.value = x
+        else:
+            self.value = self.weight * self.value + (1 - self.weight) * x
+
+
 class Trainer:
 
     def __init__(
@@ -28,6 +41,7 @@ class Trainer:
         self.discount = discount
         self.episode_history = EpisodeHistory()
         self.controller_history = ControllerHistory()
+        self.baseline = Baseline(0.95)
 
     def train(self, dataloader: DataLoader, epochs: int):
         self.controller.train()
@@ -37,31 +51,23 @@ class Trainer:
     def _epoch(self, dataloader: DataLoader, epoch: int):
         for batch in dataloader:
 
-            # Initiate an empty batch of data
-            actions_prob = []
-            actions = []
-            returns = []
-
             for query, answer in zip(*batch):
 
                 # Generate the episode
-                y, episode_actions_prob, episode_actions  = self.agent.generate(query)
+                y, log_probs, actions  = self.agent.generate(query)
 
                 # Extracting the answer
                 predicted = self.extract_answer(y)
 
                 # Calculate the rewards
-                rewards = torch.zeros(episode_actions_prob.shape[0])
+                rewards = torch.zeros(log_probs.shape[0])
                 if rewards.numel() == 0:
                     continue
 
                 rewards[-1] = self.final_reward(predicted, answer)
 
                 # Store the data needed for training
-                episode_returns = self.returns(rewards)
-                actions_prob.append(episode_actions_prob)
-                actions.append(episode_actions)
-                returns.append(episode_returns)
+                returns = self.returns(rewards)
 
                 # Record training episode in history
                 self.episode_history.record(
@@ -70,41 +76,28 @@ class Trainer:
                     answer=answer,
                     generated=y,
                     reward=rewards[-1],
-                    timesteps=len(episode_actions)
+                    timesteps=len(actions)
                 )
                 self.controller_history.record(
                     epoch=epoch,
                     question=query,
-                    actions=episode_actions
+                    actions=actions
                 )
 
-            if len(returns) == 0:
-                continue
+                # Make one training step
+                self._step(log_probs, returns)
 
-            # Concatenate all the data into one big batch
-            device = self.controller.device
-            actions_prob = torch.cat(actions_prob, dim=0)
-            actions = torch.cat(actions).to(device)
-            returns = torch.cat(returns, dim=0)
+    def _step(self, log_probs, returns):
+        baseline = self.baseline.value if self.baseline.value is not None else returns.mean().item()
 
-            # Make one training step
-            self._step(actions_prob, actions, returns)
-
-    def _step(self, actions_prob, actions, returns):
-
-        print("Performing an update step...")
-        print("CUDA before step:")
-        print(torch.cuda.memory_summary())
-
-        log = torch.log(actions_prob.gather(1, actions.unsqueeze(1)).squeeze()) * returns
-        loss = -torch.mean(log)
+        loss = -(log_probs * (returns - baseline)).mean()
 
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
 
-        print("CUDA after step:")
-        print(torch.cuda.memory_summary())
+        # Update the baseline with the average returns
+        self.baseline.update(returns.mean().item())
 
     def returns(self, rewards):
         returns = torch.zeros_like(rewards, device=self.controller.device)

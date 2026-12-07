@@ -1,3 +1,5 @@
+import re
+
 import vllm
 import torch
 
@@ -95,8 +97,8 @@ class DeepResearchAgent:
         """
         y = f"{question}."
         b = 0
-        controller_actions_prob = []
-        controller_actions = []
+        log_probs = []
+        actions = []
         while b < self.B:
             prompt, y = self.build_prompt(self.TEMPLATE, y, "<think>")
             y_b = self.llm_generate(prompt)
@@ -108,7 +110,7 @@ class DeepResearchAgent:
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self.retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
-                return self.results(y, controller_actions_prob, controller_actions)
+                return self.results(y, log_probs, actions)
             else:
                 print("Answer not correct")
                 y += "My action is not correct. Let me rethink."
@@ -119,14 +121,17 @@ class DeepResearchAgent:
             # Controller stuff
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
-            controller_output = self.controller([y])[0]
+            logits = self.controller([self.extract_controller_input(y)])[0]
             if self.train:
-                control_signal = torch.multinomial(controller_output, 1)[0]
+                dist = torch.distributions.Categorical(logits=logits)
+                control_signal = dist.sample()
+                log_prob = dist.log_prob(control_signal)
             else:
-                control_signal = int(torch.argmax(controller_output))
+                control_signal = int(torch.argmax(logits))
+                log_prob = torch.log(logits)[control_signal]
 
-            controller_actions_prob.append(controller_output)
-            controller_actions.append(control_signal)
+            log_probs.append(log_prob)
+            actions.append(control_signal)
 
             print("Controller action: ", control_signal)
             # Controller says "CONTINUE"
@@ -147,11 +152,11 @@ class DeepResearchAgent:
                 print("Stopping")
                 # Prompt model to produce answers
                 y += self.stop(question, y)
-                return self.results(y, controller_actions_prob, controller_actions)
+                return self.results(y, log_probs, actions)
 
         # Out of turns
         y += self.stop(question, y)
-        return self.results(y, controller_actions_prob, controller_actions)
+        return self.results(y, log_probs, actions)
 
     def retrieve(self, y, y_b):
         print("Retrieving...")
@@ -211,12 +216,16 @@ class DeepResearchAgent:
                 text = text + "\n<search>" + out2.text
         return text
 
-    def results(self, y, probs, actions) -> tuple[str, torch.Tensor, torch.Tensor]:
+    def results(self, y, log_probs, actions) -> tuple[str, torch.Tensor, torch.Tensor]:
         """Builds the return value, also when the controller was never called."""
-        if probs:
-            probs_tensor = torch.stack(probs)
+        if log_probs:
+            probs_tensor = torch.stack(log_probs)
         else:
-            probs_tensor = torch.empty((0, 3))  # N = 0, 3 controller actions
+            probs_tensor = torch.empty(0)
 
         actions_tensor = torch.tensor([int(a) for a in actions], dtype=torch.long)
         return y, probs_tensor, actions_tensor
+
+    def extract_controller_input(self, text: str, keep_tags: bool = False) -> str:
+        replacement = "<information></information>" if keep_tags else ""
+        return re.sub(r"<information>.*?</information>", replacement, text, flags=re.DOTALL)
