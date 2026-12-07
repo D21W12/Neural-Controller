@@ -1,11 +1,28 @@
+from abc import ABC, abstractmethod
+from typing import Any
+
 import torch
 import torch.nn as nn
 
 from transformers import AutoTokenizer, BertModel
 
 
-class NeuralController(nn.Module):
+class Controller(ABC, nn.Module):
     ACTIONS = {0: "Continue", 1: "Intervene", 2: "Stop"}
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__()
+
+    @abstractmethod
+    def forward(self, x: list[str]):
+        pass
+
+    @abstractmethod
+    def load(self, path: str):
+        pass
+
+
+class NeuralController(Controller):
 
     def __init__(self, hidden_size: int = 128):
         super().__init__()
@@ -44,6 +61,14 @@ class NeuralController(nn.Module):
         super().train()
         for param in self.bert.parameters():
             param.requires_grad = False
+
+
+class DummyController(Controller):
+    def forward(self, x: list[str]):
+        return [0 for _ in x]
+
+    def load(self, path: str):
+        pass
 
 
 if __name__ == "__main__":
