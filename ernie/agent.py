@@ -1,7 +1,7 @@
 import vllm
 import torch
 
-from .controller import NeuralController
+from .controller import Controller
 from .retriever import BaseRetriever
 
 
@@ -70,7 +70,7 @@ class DeepResearchAgent:
 
     def __init__(
             self,
-            controller: NeuralController,
+            controller: Controller,
             model: vllm.LLM,
             retriever: BaseRetriever,
             k: int,
