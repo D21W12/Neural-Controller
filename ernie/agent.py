@@ -183,19 +183,19 @@ class DeepResearchAgent:
             add_generation_prompt=True,
         )
         context += prefix
-        return prompt + prefix
+        return prompt + prefix, context
 
     def stop(self, question, y):
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt = self.build_prompt(self.STOP, user, prefix="<think>")
+        prompt, y = self.build_prompt(self.STOP, user, prefix="<think>")
         out = self.llm_generate(prompt, stop=["</answer>"])
-        return "<think>" + out
+        return "<think>" + out, y
 
     def reevaluate(self, question, y):
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
+        prompt, y = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
         out = self.llm_generate(prompt, stop=["</search>"])
-        return "<rethink>" + out
+        return "<rethink>" + out, y
 
     def llm_generate(self, prompt, stop=["</search>", "</answer>", "<information>"]):
         params = vllm.SamplingParams(
