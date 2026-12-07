@@ -128,7 +128,7 @@ class DeepResearchAgent:
                 log_prob = dist.log_prob(control_signal)
             else:
                 control_signal = int(torch.argmax(logits))
-                log_prob = torch.torch.log_softmax(logits, dim=-1)[control_signal]
+                log_prob = torch.log_softmax(logits, dim=-1)[control_signal]
 
             log_probs.append(log_prob)
             actions.append(control_signal)
@@ -189,13 +189,13 @@ class DeepResearchAgent:
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
         prompt, y = self.build_prompt(self.STOP, user, prefix="<think>")
         out = self.llm_generate(prompt, stop=["</answer>"])
-        return "<think>" + out, y
+        return "<think>" + out
 
     def reevaluate(self, question, y):
         user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt, y = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
+        prompt, _ = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
         out = self.llm_generate(prompt, stop=["</search>"])
-        return "<rethink>" + out, y
+        return "<rethink>" + out
 
     def llm_generate(self, prompt, stop=["</search>", "</answer>", "<information>"]):
         params = vllm.SamplingParams(
