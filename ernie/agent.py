@@ -128,7 +128,7 @@ class DeepResearchAgent:
                 log_prob = dist.log_prob(control_signal)
             else:
                 control_signal = int(torch.argmax(logits))
-                log_prob = torch.log(logits)[control_signal]
+                log_prob = torch.torch.log_softmax(logits, dim=-1)[control_signal]
 
             log_probs.append(log_prob)
             actions.append(control_signal)

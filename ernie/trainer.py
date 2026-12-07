@@ -108,6 +108,7 @@ class Trainer:
 
         self.optimizer.zero_grad()
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.controller.parameters(), 1.0)
         self.optimizer.step()
 
         # Update the baseline with the average returns
