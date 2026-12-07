@@ -33,7 +33,6 @@ class NeuralController(Controller):
 
         self.head = nn.Sequential(
             nn.Linear(self.bert.config.hidden_size, len(self.ACTIONS)),
-            nn.Softmax()
         )
         self.device = "cpu"
 
