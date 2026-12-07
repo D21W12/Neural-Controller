@@ -43,10 +43,22 @@ class Trainer:
         self.controller_history = ControllerHistory()
         self.baseline = Baseline(0.95)
 
-    def train(self, dataloader: DataLoader, epochs: int):
+    def train(
+            self,
+            dataloader: DataLoader,
+            epochs: int,
+            checkpoint_controller: str,
+            checkpoint_optimizer: str,
+    ):
         self.controller.train()
         for e in trange(epochs):
             self._epoch(dataloader, e)
+
+            torch.save(self.controller.state_dict(), checkpoint_controller)
+            torch.save(self.optimizer.state_dict(), checkpoint_optimizer)
+
+            self.episode_history.save(checkpoint_controller + "-episode-history.csv")
+            self.controller_history.save(checkpoint_controller + "-controller-history.csv")
 
     def _epoch(self, dataloader: DataLoader, epoch: int):
         for batch in dataloader:

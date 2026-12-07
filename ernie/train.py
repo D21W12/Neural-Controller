@@ -95,11 +95,7 @@ def train():
 
     trainer.train(dataloader, epochs=args.epochs)
 
-    torch.save(controller.state_dict(), args.checkpoint_controller)
-    torch.save(optimizer.state_dict(), args.checkpoint_optimizer)
 
-    trainer.episode_history.save(args.checkpoint_controller + "-episode-history.csv")
-    trainer.controller_history.save(args.checkpoint_controller + "-controller-history.csv")
 
 
 if __name__ == "__main__":
