@@ -100,17 +100,17 @@ class DeepResearchAgent:
         log_probs = []
         actions = []
         while b < self.B:
-            prompt, y = self.build_prompt(self.TEMPLATE, y, "<think>")
-            y_b = self.llm_generate(prompt)
+            prompt, y = self._build_prompt(self.TEMPLATE, y, "<think>")
+            y_b = self._llm_generate(prompt)
             y += y_b
             print(y)
             print(y_b.find("<answer>"), y_b.find("</answer>"))
             print("Iteration: ", b)
             # Verify if generation actually ends in
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
-                y = self.retrieve(y, y_b)
+                y = self._retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
-                return self.results(y, log_probs, actions)
+                return self._results(y, log_probs, actions)
             else:
                 print("Action incorrect")
                 y += "My action is not correct. Let me rethink."
@@ -142,23 +142,23 @@ class DeepResearchAgent:
             # Controller says "INTERVENE"
             if control_signal == 1:
                 print("Intervening")
-                rethink_output = self.reevaluate(question, y)
+                rethink_output = self._reevaluate(question, y)
                 y += rethink_output
                 print("Rethink output: ", rethink_output)
-                y = self.retrieve(y, rethink_output)
+                y = self._retrieve(y, rethink_output)
 
             # Controller says "STOP"
             if control_signal == 2:
                 print("Stopping")
                 # Prompt model to produce answers
-                y += self.stop(question, y)
-                return self.results(y, log_probs, actions)
+                y += self._stop(question, y)
+                return self._results(y, log_probs, actions)
 
         # Out of turns
-        y += self.stop(question, y)
-        return self.results(y, log_probs, actions)
+        y += self._stop(question, y)
+        return self._results(y, log_probs, actions)
 
-    def retrieve(self, y, y_b):
+    def _retrieve(self, y, y_b):
         print("Retrieving...")
         # Extract query
         start, end = y_b.rfind("<search>"), y_b.rfind("</search>")
@@ -174,7 +174,7 @@ class DeepResearchAgent:
             y += doc["contents"] + "\n"
         return y + "</information>"
 
-    def build_prompt(self, system_prompt, context, prefix="<think>"):
+    def _build_prompt(self, system_prompt, context, prefix="<think>"):
         tok = self.llm.get_tokenizer()
         prompt = tok.apply_chat_template(
             [{"role": "system", "content": system_prompt},
@@ -185,22 +185,27 @@ class DeepResearchAgent:
         context += prefix
         return prompt + prefix, context
 
-    def stop(self, question, y):
-        prompt, y = self.build_prompt(self.TEMPLATE, y + self.STOP, prefix="<think>")
-        out = self.llm_generate(prompt, stop=["</answer>"])
+    def _stop(self, question, y):
+        prompt, y = self._build_prompt(self.TEMPLATE, y + self.STOP, prefix="<think>")
+        out = self._llm_generate(prompt, stop=["</answer>"], temperature=0)
         return "<think>" + out
 
-    def reevaluate(self, question, y):
+    def _reevaluate(self, question, y):
         context = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt, _ = self.build_prompt(self.CRITICAL_RETHINKER, context, prefix="<rethink>")
-        out = self.llm_generate(prompt, stop=["</search>"])
+        prompt, _ = self._build_prompt(self.CRITICAL_RETHINKER, context, prefix="<rethink>")
+        out = self._llm_generate(prompt, stop=["</search>"], temperature=0.8)
         return "<rethink>" + out
 
-    def llm_generate(self, prompt, stop=["</search>", "</answer>", "<information>"]):
+    def _llm_generate(
+            self,
+            prompt,
+            temperature=0.5,
+            stop=["</search>", "</answer>", "<information>"]):
         params = vllm.SamplingParams(
             max_tokens=512,
             stop=stop,
             include_stop_str_in_output=True,
+            temperature=temperature,
         )
         print("Generating...")
         out = self.llm.generate([prompt], params, use_tqdm=False)[0].outputs[0]
@@ -215,7 +220,7 @@ class DeepResearchAgent:
                 text = text + "\n<search>" + out2.text
         return text
 
-    def results(self, y, log_probs, actions) -> tuple[str, torch.Tensor, torch.Tensor]:
+    def _results(self, y, log_probs, actions) -> tuple[str, torch.Tensor, torch.Tensor]:
         """Builds the return value, also when the controller was never called."""
         if log_probs:
             probs_tensor = torch.stack(log_probs)
