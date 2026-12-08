@@ -91,7 +91,7 @@ class Trainer:
                     question=query,
                     answer=answer,
                     generated=y,
-                    reward=rewards[-1],
+                    reward=rewards[-1].item(),
                     timesteps=len(actions)
                 )
                 self.controller_history.record(

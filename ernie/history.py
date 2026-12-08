@@ -52,7 +52,7 @@ class ControllerHistory(History):
                 {
                     "epoch": epoch,
                     "question": question,
-                    "action": action,
+                    "action": action.item(),
                     "timestep": i
                 }
             )
