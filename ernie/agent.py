@@ -112,7 +112,7 @@ class DeepResearchAgent:
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
                 return self.results(y, log_probs, actions)
             else:
-                print("Answer not correct")
+                print("Action incorrect")
                 y += "My action is not correct. Let me rethink."
                 b += 1
                 continue
@@ -186,14 +186,13 @@ class DeepResearchAgent:
         return prompt + prefix, context
 
     def stop(self, question, y):
-        user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt, y = self.build_prompt(self.STOP, user, prefix="<think>")
+        prompt, y = self.build_prompt(self.TEMPLATE, y + self.STOP, prefix="<think>")
         out = self.llm_generate(prompt, stop=["</answer>"])
         return "<think>" + out
 
     def reevaluate(self, question, y):
-        user = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
-        prompt, _ = self.build_prompt(self.CRITICAL_RETHINKER, user, prefix="<rethink>")
+        context = f"Question: {question}\n\nResearch trajectory so far:\n{y}"
+        prompt, _ = self.build_prompt(self.CRITICAL_RETHINKER, context, prefix="<rethink>")
         out = self.llm_generate(prompt, stop=["</search>"])
         return "<rethink>" + out
 
