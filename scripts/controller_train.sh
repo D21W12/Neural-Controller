@@ -51,7 +51,7 @@ uv run python -m ernie.train \
   --lr 0.001 \
   --batch_size 1 \
   --subset_size 100 \
-  --epochs 5 \
+  --epochs 10 \
   --discount 0.99 \
   --index_path "$index_dir" \
   --corpus_path "$corpus_path" \
