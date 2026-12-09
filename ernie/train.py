@@ -74,7 +74,7 @@ def train():
         controller.load(args.checkpoint_controller)
 
     params = [
-        {"params": controller.bert.parameters(), "lr": 5e-5},
+        {"params": controller.bert.parameters(), "lr": 1e-5},
         {"params": controller.head.parameters(), "lr": args.lr}
     ]
     optimizer = Adam(params, lr=args.lr)  # Changed this to have different learning rate.
