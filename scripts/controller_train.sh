@@ -3,7 +3,7 @@
 #SBATCH --account=csedui00041
 #SBATCH --gres=gpu:2
 #SBATCH --mem=24GB
-#SBATCH --time=48:0:0
+#SBATCH --time=24:0:0
 
 user_dir=/vol/csedu-nobackup/course/I00041_informationretrieval/users/ellakemperman
 src_dir="$user_dir"/Neural-Controller
@@ -50,7 +50,7 @@ uv run python -m ernie.train \
   --continue_from 0 \
   --lr 0.001 \
   --batch_size 1 \
-  --subset_size 500 \
+  --subset_size 250 \
   --epochs 10 \
   --discount 0.99 \
   --index_path "$index_dir" \
