@@ -121,7 +121,7 @@ class DeepResearchAgent:
             # Controller stuff
 
             # Obtain control signal with argmax (might do softmax probabilistic sampling if we feel like it)
-            logits = self.controller([self.extract_controller_input(y)])[0]
+            logits = self.controller([y + f"The original question was: {question}"])[0]
             if self.train:
                 dist = torch.distributions.Categorical(logits=logits)
                 control_signal = dist.sample()
@@ -132,6 +132,9 @@ class DeepResearchAgent:
 
             log_probs.append(log_prob)
             actions.append(control_signal)
+
+            if b == self.B:
+                control_signal = 2
 
             print("Controller action: ", control_signal)
             # Controller says "CONTINUE"
@@ -146,6 +149,7 @@ class DeepResearchAgent:
                 y += rethink_output
                 print("Rethink output: ", rethink_output)
                 y = self._retrieve(y, rethink_output)
+                b += 1
 
             # Controller says "STOP"
             if control_signal == 2:
