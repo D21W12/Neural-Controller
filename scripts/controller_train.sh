@@ -47,7 +47,7 @@ echo "Running scripts..."
 uv run python -m ernie.train \
   --checkpoint_controller "$controller_checkpoint_path" \
   --checkpoint_optimizer "$optimizer_checkpoint_path" \
-  --continue_from 0 \
+  --continue_from 5 \
   --lr 0.001 \
   --batch_size 1 \
   --subset_size 100 \
