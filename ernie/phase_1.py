@@ -32,13 +32,11 @@ def load_dataset(dataset_file):
 
 def evaluate():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint_controller", type=str)
     parser.add_argument("--index_path", type=str)
     parser.add_argument("--corpus_path", type=str)
     parser.add_argument("--queries_path", type=str)
     parser.add_argument("--output_path", type=str)
     parser.add_argument("--model", type=str)
-    parser.add_argument("--device_controller", type=str, default="cuda")
     parser.add_argument("--device_retriever", type=str, default="cpu")
     parser.add_argument('--max_steps', type=int, default=None)
     parser.add_argument('--action_budget', type=int, default=4)
@@ -47,9 +45,6 @@ def evaluate():
     parser.add_argument('--download_dir', type=str, default=None)
 
     args = parser.parse_args()
-
-    controller = NeuralController()
-    controller.to(args.device_controller)
 
     retriever = DenseRetriever(
         device=args.device_retriever,
