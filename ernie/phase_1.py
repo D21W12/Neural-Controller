@@ -1,11 +1,12 @@
 import argparse
 import os
+import json
 
 import vllm
 import pandas as pd
 
 from .retriever import DenseRetriever
-from .agent import DeepResearchAgent
+from .agent_no_controller import DeepResearchAgentNoController
 from .controller import NeuralController
 
 
@@ -66,18 +67,13 @@ def evaluate():
         dtype="float16"
     )
 
-    agent = DeepResearchAgent(
-        controller=controller,
+    agent = DeepResearchAgentNoController(
         model=model,
         k=args.k,
         B=args.action_budget,
         retriever=retriever,
         train=False,
     )
-
-    # Load existing checkpoint if  available
-    if os.path.isfile(args.checkpoint_controller):
-        controller.load(args.checkpoint_controller)
 
     questions, answers = load_dataset(args.queries_path)
     output = []
