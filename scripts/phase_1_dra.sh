@@ -45,8 +45,6 @@ echo "Downloading vllm..."
 
 echo "Running scripts..."
 uv run python -m ernie.phase_1 \
-  --epochs 10 \
-  --discount 0.99 \
   --index_path "$index_dir" \
   --corpus_path "$corpus_path" \
   --queries_path "$queries_path" \

@@ -47,6 +47,7 @@ def evaluate():
 
     args = parser.parse_args()
 
+    print("Loading retriever...")
     retriever = DenseRetriever(
         device=args.device_retriever,
         corpus_path=args.corpus_path,
@@ -58,6 +59,7 @@ def evaluate():
         retrieval_query_max_length=512,
     )
 
+    print("Loading vLLM...")
     model = vllm.LLM(
         model=args.model,
         download_dir=args.download_dir,
@@ -67,6 +69,7 @@ def evaluate():
         dtype="float16"
     )
 
+    print("Loading agent...")
     agent = DeepResearchAgentNoController(
         model=model,
         k=args.k,
@@ -75,10 +78,12 @@ def evaluate():
         train=False,
     )
 
+    print("Loading dataset...")
     questions, answers = load_dataset(args.queries_path)
     output = []
 
     for question, answer in zip(questions, answers):
+        print(f"Question: {question}")
         y, _, _  = agent.generate(question)
         generated = extract_answer(y)
         output.append({

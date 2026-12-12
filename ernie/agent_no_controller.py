@@ -1,5 +1,3 @@
-import re
-
 import vllm
 import torch
 
@@ -16,6 +14,19 @@ class DeepResearchAgentNoController:
                 "knowledge needed, you can directly provide the answer inside <answer> "
                 "and </answer> without detailed illustrations. For example, <answer> "
                 "xxx </answer>. Question: ")
+    STOP = ("You have now reached the maximum context length you can handle. "
+            "You should stop making tool calls and, based on all the information "
+            "above, think again and provide what you consider the most likely answer. "
+            "If the evidence is insufficient to answer, respond with 'no candidate'. "
+            "\n"
+            "Based on the evidence gathered so far, provide a concise answer. "
+            "IMPORTANT: The <answer> tag must contain ONLY the short "
+            "factual answer,no explanations, no reasoning, no bullet points. Put all "
+            "reasoning inside <think>. "
+            "Here is an example: "
+            "<think> your reasoning over the collected evidence </think>\n"
+            "<answer> your short answer </answer>"
+            )
 
     def __init__(
             self,
@@ -26,7 +37,6 @@ class DeepResearchAgentNoController:
             train: bool = False,
             **kwargs,
     ):
-        self.controller = controller
         self.llm = model
         self.k = k
         self.B = B
@@ -56,7 +66,7 @@ class DeepResearchAgentNoController:
             if y_b.find("<search>") != -1 and y_b.find("</search>") != -1:
                 y = self._retrieve(y, y_b)
             elif y_b.find("<answer>") != -1 and y_b.find("</answer>") != -1:
-                return self._results(y, log_probs, actions)
+                return y
             else:
                 print("Action incorrect")
                 y += "My action is not correct. Let me rethink."
@@ -66,7 +76,7 @@ class DeepResearchAgentNoController:
 
         # Out of turns
         y += self._stop(question, y)
-        return self._results(y, log_probs, actions)
+        return y
 
     def _retrieve(self, y, y_b):
         print("Retrieving...")
@@ -118,3 +128,8 @@ class DeepResearchAgentNoController:
                 out2 = self.llm.generate([prompt2], params, use_tqdm=False)[0].outputs[0]
                 text = text + "\n<search>" + out2.text
         return text
+
+    def _stop(self, question, y):
+        prompt, y = self._build_prompt(self.TEMPLATE, y + self.STOP, prefix="<think>")
+        out = self._llm_generate(prompt, stop=["</answer>"], temperature=0)
+        return "<think>" + out
