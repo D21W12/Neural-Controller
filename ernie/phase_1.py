@@ -54,7 +54,7 @@ def evaluate():
         index_dir=args.index_path,
         topk=args.k,
         retrieval_use_fp16=True,
-        retriever_name="bge",
+        retriever_name="e5",
         retrieval_batch_size=1,
         retrieval_query_max_length=512,
     )
