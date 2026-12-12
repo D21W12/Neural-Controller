@@ -68,7 +68,7 @@ def train():
         k=args.k,
         B=args.action_budget,
         retriever=retriever,
-        train=True,
+        train=False,
     )
 
     # Load existing checkpoint if  available
@@ -76,7 +76,7 @@ def train():
         controller.load(args.checkpoint_controller)
 
     dataset = HotpotQADataset(n=args.subset_size, split="train")
-    dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
+    dataloader = DataLoader(dataset, batch_size=1, shuffle=True)
 
     outputs = []
 
