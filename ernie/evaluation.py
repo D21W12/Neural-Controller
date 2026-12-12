@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 
 from .retriever import DenseRetriever
 from .agent import DeepResearchAgent
-from .controller import NeuralController
+from .controller import NeuralController, DummyController
 from .dataset import HotpotQADataset
 
 
@@ -23,7 +23,8 @@ def extract_answer(y):
 
 def train():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint_controller", type=str)
+    parser.add_argument("--no_neural_controller", action="store_false", type=bool)
+    parser.add_argument("--checkpoint_controller", type=str, default=None)
     parser.add_argument("--output", type=str)
     parser.add_argument("--subset_size", type=int)
     parser.add_argument("--index_path", type=str)
@@ -39,8 +40,11 @@ def train():
 
     args = parser.parse_args()
 
-    controller = NeuralController()
-    controller.to(args.device_controller)
+    if not args.no_neural_controller:
+        controller = NeuralController()
+        controller.to(args.device_controller)
+    else:
+        controller = DummyController()
 
     retriever = DenseRetriever(
         device=args.device_retriever,

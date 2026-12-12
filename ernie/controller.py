@@ -68,7 +68,7 @@ class NeuralController(Controller):
 
 class DummyController(Controller):
     def forward(self, x: list[str]):
-        return [0 for _ in x]
+        return [torch.Tensor([1, 0, 0]) for _ in x]
 
     def load(self, path: str):
         pass
