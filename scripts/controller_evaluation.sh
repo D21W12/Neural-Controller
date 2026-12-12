@@ -46,7 +46,7 @@ echo "Downloading vllm..."
 #uv pip install vllm --torch-backend=auto
 
 echo "Running scripts..."
-uv run python -m ernie.train \
+uv run python -m ernie.evaluation \
   --checkpoint_controller "$controller_checkpoint_path" \
   --output "$output" \
   --subset_size 100 \
